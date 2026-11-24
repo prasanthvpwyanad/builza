@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/session/session_scope.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/utils/join_code.dart';
 import '../../core/widgets/builza_mark.dart';
 import '../dashboard/dashboard_screen.dart';
 import '../dues/dues_screen.dart';
@@ -28,31 +27,6 @@ class _MainShellState extends State<MainShell> {
     DuesScreen(),
     ReportsScreen(),
   ];
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowInvite());
-  }
-
-  void _maybeShowInvite() {
-    final session = SessionScope.maybeOf(context);
-    final code = session?.pendingInviteCode;
-    if (session == null || code == null || !mounted) return;
-    session.pendingInviteCode = null;
-    showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Invite Admin 2'),
-        content: Text(
-          'Share this one-time code with the second administrator:\n\n${formatJoinCode(code)}',
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close')),
-        ],
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {

@@ -85,11 +85,18 @@ class DashboardScreen extends StatelessWidget {
             const SizedBox(height: 22),
             const Text('Project snapshot', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             const SizedBox(height: 10),
-            ...sampleProjects.map((project) {
-              final projectReceived = entries.where((entry) => entry.projectId == project.id && !entry.isPaid).fold<int>(0, (sum, entry) => sum + entry.amount);
-              final projectPaid = entries.where((entry) => entry.projectId == project.id && entry.isPaid).fold<int>(0, (sum, entry) => sum + entry.amount);
-              return _ProjectTile(project: project, balance: projectReceived - projectPaid);
-            }),
+            ValueListenableBuilder<List<SampleProject>>(
+              valueListenable: activeProjects,
+              builder: (context, projects, _) => Column(
+                children: [
+                  for (final project in projects)
+                    _ProjectTile(
+                      project: project,
+                      balance: projectCashBalance(project, entries),
+                    ),
+                ],
+              ),
+            ),
             const SizedBox(height: 18),
             const Text('Recent activity', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
@@ -99,7 +106,7 @@ class DashboardScreen extends StatelessWidget {
               ...entries.take(5).map(
                 (entry) => CashbookEntryTile(
                   entry: entry,
-                  onTap: () => showCashbookEntrySheet(context, entry: entry),
+                  onTap: () => openCashbookEntryForEdit(context, entry),
                 ),
               ),
           ],

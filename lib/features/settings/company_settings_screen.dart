@@ -1,16 +1,14 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../core/session/session_scope.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/auth_errors.dart';
-import '../../core/utils/join_code.dart';
 import '../../core/utils/pick_company_logo.dart';
 import '../../core/utils/validators.dart';
 import '../../core/widgets/company_logo.dart';
-import '../../data/models/app_user.dart';
+import 'user_privileges_screen.dart';
 
 class CompanySettingsScreen extends StatefulWidget {
   const CompanySettingsScreen({super.key});
@@ -22,8 +20,6 @@ class CompanySettingsScreen extends StatefulWidget {
 class _CompanySettingsScreenState extends State<CompanySettingsScreen> {
   final _formKey = GlobalKey<FormState>();
   final _name = TextEditingController();
-  late Future<List<AppUser>> _admins;
-  bool _loadedAdmins = false;
   bool _nameReady = false;
   Uint8List? _pendingLogoBytes;
   String? _pendingLogoType;
@@ -36,9 +32,6 @@ class _CompanySettingsScreenState extends State<CompanySettingsScreen> {
       _name.text = session.company!.name;
       _nameReady = true;
     }
-    if (_loadedAdmins) return;
-    _loadedAdmins = true;
-    _admins = session.loadAdmins();
   }
 
   @override
@@ -90,84 +83,6 @@ class _CompanySettingsScreenState extends State<CompanySettingsScreen> {
     }
   }
 
-  Future<void> _invite() async {
-    final session = SessionScope.of(context);
-    final emailController = TextEditingController(
-      text: session.company?.activeInviteEmail ?? '',
-    );
-    final email = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Invite second administrator'),
-        content: TextField(
-          controller: emailController,
-          keyboardType: TextInputType.emailAddress,
-          decoration: const InputDecoration(
-            labelText: 'Admin 2 email (optional)',
-            helperText: 'If set, only this email can use the invite.',
-          ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-          FilledButton(
-            onPressed: () {
-              final error = validateOptionalEmail(emailController.text);
-              if (error != null) {
-                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
-                return;
-              }
-              Navigator.pop(context, emailController.text.trim());
-            },
-            child: const Text('Create invite'),
-          ),
-        ],
-      ),
-    );
-    emailController.dispose();
-    if (email == null || !mounted) return;
-
-    try {
-      final code = await session.inviteSecondAdmin(email: email);
-      if (!mounted) return;
-      setState(() => _admins = session.loadAdmins());
-      await _showCode(code);
-    } on AuthFailure catch (error) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
-    }
-  }
-
-  Future<void> _showCode(String code) async {
-    final formatted = formatJoinCode(code);
-    await showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Invite code'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Share this code with Admin 2. It expires in 7 days and can be used once.'),
-            const SizedBox(height: 16),
-            SelectableText(
-              formatted,
-              style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, letterSpacing: 1.5),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () async {
-              await Clipboard.setData(ClipboardData(text: formatted));
-              if (context.mounted) Navigator.pop(context);
-            },
-            child: const Text('Copy and close'),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final session = SessionScope.of(context);
@@ -177,7 +92,8 @@ class _CompanySettingsScreenState extends State<CompanySettingsScreen> {
       return const Scaffold(body: SizedBox.shrink());
     }
 
-    final dirty = _hasChanges(company.name, company.logoBytes);
+    final canManage = me.canManageUsers;
+    final dirty = canManage && _hasChanges(company.name, company.logoBytes);
     return Scaffold(
       appBar: AppBar(
         title: const Text('Company'),
@@ -202,7 +118,7 @@ class _CompanySettingsScreenState extends State<CompanySettingsScreen> {
                   controller: _name,
                   textCapitalization: TextCapitalization.words,
                   validator: validateCompanyName,
-                  enabled: !session.busy,
+                  enabled: canManage && !session.busy,
                   onChanged: (_) => setState(() {}),
                   decoration: const InputDecoration(labelText: 'Company name'),
                 ),
@@ -210,7 +126,7 @@ class _CompanySettingsScreenState extends State<CompanySettingsScreen> {
                 CompanyLogoField(
                   name: _name.text,
                   bytes: _pendingLogoBytes ?? company.logoBytes,
-                  enabled: !session.busy,
+                  enabled: canManage && !session.busy,
                   helper: _pendingLogoBytes != null
                       ? 'New logo selected. Tap Save to keep it.'
                       : company.hasLogo
@@ -258,70 +174,33 @@ class _CompanySettingsScreenState extends State<CompanySettingsScreen> {
             child: ListTile(
               leading: const Icon(Icons.person_outline, color: AppColors.blue),
               title: Text(me.displayName, style: const TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: Text('${me.email}\nAdministrator ${me.adminSlot} of 2'),
+              subtitle: Text('${me.email}\n${me.roleLabel}'),
               isThreeLine: true,
             ),
           ),
           const SizedBox(height: 18),
-          const Text('Administrators', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          const Text('People', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
-          FutureBuilder<List<AppUser>>(
-            future: _admins,
-            builder: (context, snapshot) {
-              if (!snapshot.hasData) {
-                return const Padding(
-                  padding: EdgeInsets.all(16),
-                  child: Center(child: CircularProgressIndicator()),
-                );
-              }
-              return Column(
-                children: snapshot.data!
-                    .map(
-                      (admin) => Card(
-                        child: ListTile(
-                          leading: CircleAvatar(
-                            backgroundColor: const Color(0xFFE7F2FF),
-                            child: Text('${admin.adminSlot}', style: const TextStyle(color: AppColors.blue, fontWeight: FontWeight.w800)),
-                          ),
-                          title: Text(admin.displayName, style: const TextStyle(fontWeight: FontWeight.w700)),
-                          subtitle: Text(admin.email),
-                          trailing: admin.uid == me.uid
-                              ? const Chip(label: Text('You'), visualDensity: VisualDensity.compact)
-                              : null,
-                        ),
-                      ),
-                    )
-                    .toList(),
-              );
-            },
-          ),
-          const SizedBox(height: 12),
-          if (company.canInviteSecondAdmin) ...[
+          if (canManage) ...[
             FilledButton.icon(
-              onPressed: session.busy ? null : _invite,
+              onPressed: session.busy ? null : () => showAddUserSheet(context),
               icon: const Icon(Icons.person_add_alt_1_outlined),
-              label: const Text('Invite second administrator'),
+              label: const Text('Add user'),
             ),
-            if (company.hasActiveInvite) ...[
-              const SizedBox(height: 8),
-              OutlinedButton.icon(
-                onPressed: () => _showCode(company.activeInviteCode!),
-                icon: const Icon(Icons.vpn_key_outlined),
-                label: Text('Show code ${formatJoinCode(company.activeInviteCode!)}'),
-              ),
-              if (company.activeInviteEmail != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text(
-                    'Locked to ${company.activeInviteEmail}',
-                    style: const TextStyle(color: AppColors.muted, fontSize: 13),
-                  ),
-                ),
-            ],
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => const UserPrivilegesScreen()),
+                );
+              },
+              icon: const Icon(Icons.admin_panel_settings_outlined),
+              label: const Text('User privileges'),
+            ),
           ] else
             const Text(
-              'This company already has two administrators.',
-              style: TextStyle(color: AppColors.muted),
+              'An administrator sets privileges. Cashbook entries can be edited only by an admin or an accounts manager.',
+              style: TextStyle(color: AppColors.muted, height: 1.4),
             ),
           const SizedBox(height: 24),
           OutlinedButton.icon(
@@ -330,7 +209,7 @@ class _CompanySettingsScreenState extends State<CompanySettingsScreen> {
                 context: context,
                 builder: (context) => AlertDialog(
                   title: const Text('Sign out?'),
-                  content: const Text('You will need your administrator password to access this company again.'),
+                  content: const Text('You will need your password to access this company again.'),
                   actions: [
                     TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
                     FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Sign out')),

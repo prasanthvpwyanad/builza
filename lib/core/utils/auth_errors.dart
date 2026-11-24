@@ -28,7 +28,7 @@ String describeFirebaseError(Object error) {
       case 'network-request-failed':
         return 'Network error. Check your internet connection.';
       case 'user-disabled':
-        return 'This administrator account has been disabled.';
+        return 'This account has been disabled.';
       case 'operation-not-allowed':
         return 'Email/password sign-in is not enabled in Firebase Authentication.';
       default:

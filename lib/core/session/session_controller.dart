@@ -10,6 +10,8 @@ import '../../data/models/due.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../../data/repositories/cashbook_repository.dart';
 import '../../data/repositories/dues_repository.dart';
+import '../../data/repositories/projects_repository.dart';
+import '../../data/demo/sample_projects.dart';
 import '../utils/auth_errors.dart';
 
 enum SessionStatus {
@@ -25,14 +27,18 @@ class SessionController extends ChangeNotifier {
     AuthRepository? repository,
     CashbookRepository? cashbook,
     DuesRepository? dues,
+    ProjectsRepository? projects,
   })  : _repository = repository ?? AuthRepository(),
         _cashbook = cashbook ?? CashbookRepository(),
-        _dues = dues ?? DuesRepository();
+        _dues = dues ?? DuesRepository(),
+        _projects = projects ?? ProjectsRepository();
 
   final AuthRepository _repository;
   final CashbookRepository _cashbook;
   final DuesRepository _dues;
+  final ProjectsRepository _projects;
   StreamSubscription<User?>? _authSub;
+  StreamSubscription<List<SampleProject>>? _projectsSub;
   int _ops = 0;
 
   SessionStatus status = SessionStatus.loading;
@@ -40,7 +46,6 @@ class SessionController extends ChangeNotifier {
   Company? company;
   String? errorMessage;
   bool busy = false;
-  String? pendingInviteCode;
 
   bool get isAuthenticated => status == SessionStatus.authenticated && company != null;
 
@@ -62,39 +67,31 @@ class SessionController extends ChangeNotifier {
     required String adminName,
     required String email,
     required String password,
-    String? secondAdminEmail,
     Uint8List? logoBytes,
     String? logoContentType,
   }) {
-    return _run(() async {
-      pendingInviteCode = await _repository.registerCompany(
-        companyName: companyName,
-        adminName: adminName,
-        email: email,
-        password: password,
-        secondAdminEmail: secondAdminEmail,
-        logoBytes: logoBytes,
-        logoContentType: logoContentType,
-      );
-    });
+    return _run(() => _repository.registerCompany(
+          companyName: companyName,
+          adminName: adminName,
+          email: email,
+          password: password,
+          logoBytes: logoBytes,
+          logoContentType: logoContentType,
+        ));
   }
 
   Future<void> registerCompanyForCurrentUser({
     required String companyName,
     required String adminName,
-    String? secondAdminEmail,
     Uint8List? logoBytes,
     String? logoContentType,
   }) {
-    return _run(() async {
-      pendingInviteCode = await _repository.registerCompanyForCurrentUser(
-        companyName: companyName,
-        adminName: adminName,
-        secondAdminEmail: secondAdminEmail,
-        logoBytes: logoBytes,
-        logoContentType: logoContentType,
-      );
-    });
+    return _run(() => _repository.registerCompanyForCurrentUser(
+          companyName: companyName,
+          adminName: adminName,
+          logoBytes: logoBytes,
+          logoContentType: logoContentType,
+        ));
   }
 
   Future<void> updateCompany({
@@ -140,25 +137,56 @@ class SessionController extends ChangeNotifier {
         ));
   }
 
-  Future<String> inviteSecondAdmin({String? email}) {
+  Future<List<AppUser>> loadUsers() async {
+    final companyId = company?.id;
+    if (companyId == null) return const [];
+    return _repository.loadCompanyUsers(companyId);
+  }
+
+  Future<void> addUser({
+    required String name,
+    required String email,
+    required String password,
+    required String role,
+  }) {
     return _run(() async {
       final current = company;
-      if (current == null) {
-        throw const AuthFailure('No company is loaded.');
+      final actor = user;
+      if (current == null || actor == null) {
+        throw const AuthFailure('Sign in to add users.');
       }
-      final code = await _repository.createInvite(
-        company: current,
-        secondAdminEmail: email,
+      if (!actor.canManageUsers) {
+        throw const AuthFailure('Only an administrator can add users.');
+      }
+      await _repository.createCompanyUser(
+        companyId: current.id,
+        name: name,
+        email: email,
+        password: password,
+        role: role,
       );
-      company = await _repository.loadCompany(current.id);
-      return code;
     });
   }
 
-  Future<List<AppUser>> loadAdmins() async {
-    final companyId = company?.id;
-    if (companyId == null) return const [];
-    return _repository.loadCompanyAdmins(companyId);
+  Future<void> updateUserRole({
+    required String uid,
+    required String role,
+  }) {
+    return _run(() async {
+      final current = company;
+      final actor = user;
+      if (current == null || actor == null) {
+        throw const AuthFailure('Sign in to change privileges.');
+      }
+      if (!actor.canManageUsers) {
+        throw const AuthFailure('Only an administrator can change privileges.');
+      }
+      await _repository.updateUserRole(
+        companyId: current.id,
+        uid: uid,
+        role: role,
+      );
+    });
   }
 
   Stream<List<CashbookEntry>> watchCashbook() {
@@ -175,6 +203,7 @@ class SessionController extends ChangeNotifier {
     required String category,
     required String paymentMode,
     required String description,
+    required DateTime date,
   }) async {
     final currentCompany = company;
     final currentUser = user;
@@ -198,6 +227,7 @@ class SessionController extends ChangeNotifier {
       category: category,
       paymentMode: paymentMode,
       description: description,
+      date: date,
     );
   }
 
@@ -210,11 +240,15 @@ class SessionController extends ChangeNotifier {
     required String category,
     required String paymentMode,
     required String description,
+    required DateTime date,
   }) async {
     final currentCompany = company;
     final currentUser = user;
     if (currentCompany == null || currentUser == null) {
       throw const AuthFailure('Sign in to edit cashbook entries.');
+    }
+    if (!currentUser.canEditCashbook) {
+      throw const AuthFailure('Only an admin or accounts manager can edit cashbook entries.');
     }
     if (amount <= 0) {
       throw const AuthFailure('Enter an amount greater than zero.');
@@ -233,7 +267,23 @@ class SessionController extends ChangeNotifier {
       category: category,
       paymentMode: paymentMode,
       description: description,
+      date: date,
     );
+  }
+
+  Future<void> deleteCashbookEntry({required String entryId}) async {
+    final currentCompany = company;
+    final currentUser = user;
+    if (currentCompany == null || currentUser == null) {
+      throw const AuthFailure('Sign in to delete cashbook entries.');
+    }
+    if (!currentUser.canEditCashbook) {
+      throw const AuthFailure('Only an admin or accounts manager can delete cashbook entries.');
+    }
+    if (entryId.isEmpty) {
+      throw const AuthFailure('That cashbook entry could not be found.');
+    }
+    await _cashbook.delete(companyId: currentCompany.id, entryId: entryId);
   }
 
   Stream<List<Due>> watchDues() {
@@ -306,10 +356,28 @@ class SessionController extends ChangeNotifier {
     );
   }
 
-  Future<void> signOut() async {
-    pendingInviteCode = null;
-    await _repository.signOut();
+  Future<void> saveProject(SampleProject project) async {
+    final currentCompany = company;
+    final currentUser = user;
+    if (currentCompany == null || currentUser == null) {
+      throw const AuthFailure('Sign in to add a project.');
+    }
+    if (!currentUser.canManageProjects) {
+      throw const AuthFailure('Only an admin or accounts manager can add projects.');
+    }
+    await _projects.add(companyId: currentCompany.id, project: project);
   }
+
+  Future<void> removeProject(String projectId) async {
+    final currentCompany = company;
+    final currentUser = user;
+    if (currentCompany == null || currentUser == null) {
+      throw const AuthFailure('Sign in to delete a project.');
+    }
+    await _projects.delete(companyId: currentCompany.id, projectId: projectId);
+  }
+
+  Future<void> signOut() => _repository.signOut();
 
   Future<void> retry() => _refresh(_repository.currentUser);
 
@@ -340,6 +408,9 @@ class SessionController extends ChangeNotifier {
 
   Future<void> _refresh(User? firebaseUser) async {
     if (firebaseUser == null) {
+      await _projectsSub?.cancel();
+      _projectsSub = null;
+      activeProjects.value = List<SampleProject>.of(sampleProjects);
       user = null;
       company = null;
       status = SessionStatus.unauthenticated;
@@ -369,6 +440,7 @@ class SessionController extends ChangeNotifier {
       }
       user = profile;
       company = loadedCompany;
+      await _bindProjects(loadedCompany.id);
       status = SessionStatus.authenticated;
       errorMessage = null;
       notifyListeners();
@@ -379,9 +451,23 @@ class SessionController extends ChangeNotifier {
     }
   }
 
+  Future<void> _bindProjects(String companyId) async {
+    await _projectsSub?.cancel();
+    try {
+      await _projects.ensureSeeded(companyId);
+      activeProjects.value = await _projects.load(companyId);
+    } catch (_) {
+      activeProjects.value = const [];
+    }
+    _projectsSub = _projects.watch(companyId).listen((projects) {
+      activeProjects.value = projects;
+    });
+  }
+
   @override
   void dispose() {
     _authSub?.cancel();
+    _projectsSub?.cancel();
     super.dispose();
   }
 }

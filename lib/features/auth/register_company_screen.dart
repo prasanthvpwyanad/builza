@@ -32,7 +32,6 @@ class _RegisterCompanyScreenState extends State<RegisterCompanyScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   final _confirm = TextEditingController();
-  final _secondEmail = TextEditingController();
   Uint8List? _logoBytes;
   String? _logoContentType;
 
@@ -43,7 +42,6 @@ class _RegisterCompanyScreenState extends State<RegisterCompanyScreen> {
     _email.dispose();
     _password.dispose();
     _confirm.dispose();
-    _secondEmail.dispose();
     super.dispose();
   }
 
@@ -76,7 +74,6 @@ class _RegisterCompanyScreenState extends State<RegisterCompanyScreen> {
         adminName: _adminName.text,
         email: _email.text,
         password: _password.text,
-        secondAdminEmail: _secondEmail.text,
         logoBytes: _logoBytes,
         logoContentType: _logoContentType,
       );
@@ -102,7 +99,7 @@ class _RegisterCompanyScreenState extends State<RegisterCompanyScreen> {
               ),
               const SizedBox(height: 8),
               const Text(
-                'Creates an isolated workspace. You become Admin 1. Admin 2 joins later with their own password.',
+                'Creates an isolated workspace. You become the administrator and can add users from User privileges.',
                 style: TextStyle(color: AppColors.muted, height: 1.4),
               ),
               const SizedBox(height: 24),
@@ -127,7 +124,7 @@ class _RegisterCompanyScreenState extends State<RegisterCompanyScreen> {
                 onPick: _pickLogo,
               ),
               const SizedBox(height: 20),
-              const Text('Administrator 1 (you)', style: TextStyle(fontWeight: FontWeight.w800)),
+              const Text('Administrator (you)', style: TextStyle(fontWeight: FontWeight.w800)),
               const SizedBox(height: 8),
               TextFormField(
                 controller: _adminName,
@@ -158,21 +155,6 @@ class _RegisterCompanyScreenState extends State<RegisterCompanyScreen> {
                 label: 'Confirm password',
                 validator: (value) => validateConfirmPassword(value, _password.text),
                 autofillHints: const [AutofillHints.newPassword],
-              ),
-              const SizedBox(height: 20),
-              const Text('Administrator 2 (optional)', style: TextStyle(fontWeight: FontWeight.w800)),
-              const SizedBox(height: 6),
-              const Text(
-                'Leave blank to invite later from Company settings. If you enter an email, BUILZA creates a one-time invite locked to that address.',
-                style: TextStyle(color: AppColors.muted, fontSize: 13, height: 1.35),
-              ),
-              const SizedBox(height: 8),
-              TextFormField(
-                controller: _secondEmail,
-                keyboardType: TextInputType.emailAddress,
-                textInputAction: TextInputAction.done,
-                validator: validateOptionalEmail,
-                decoration: const InputDecoration(labelText: 'Second admin email (optional)'),
               ),
               const SizedBox(height: 20),
               AuthBusyButton(label: 'Create company', busy: busy, onPressed: _submit),

@@ -42,7 +42,7 @@ class _AddDueSheetState extends State<AddDueSheet> {
     super.initState();
     final due = widget.due;
     _isPayable = due?.isPayable ?? true;
-    _projectId = sampleProjects.any((project) => project.id == due?.projectId) ? due!.projectId : null;
+    _projectId = activeProjects.value.any((project) => project.id == due?.projectId) ? due!.projectId : null;
     if (due != null) {
       _party.text = due.party;
       _amount.text = due.amount.toString();
@@ -69,7 +69,7 @@ class _AddDueSheetState extends State<AddDueSheet> {
     }
     final amount = settle ? 0 : parseRupees(_amount.text);
     if (!settle && amount == null) return;
-    final project = sampleProjects.firstWhere((item) => item.id == _projectId);
+    final project = activeProjects.value.firstWhere((item) => item.id == _projectId);
     setState(() => _saving = true);
     try {
       if (_isEditing) {
@@ -155,15 +155,19 @@ class _AddDueSheetState extends State<AddDueSheet> {
                 decoration: const InputDecoration(labelText: 'Amount (₹)', prefixText: '₹ '),
               ),
               const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                initialValue: _projectId,
-                decoration: const InputDecoration(labelText: 'Project'),
-                hint: const Text('Select project'),
-                items: sampleProjects
-                    .map((project) => DropdownMenuItem(value: project.id, child: Text(project.name)))
-                    .toList(),
-                validator: (value) => value == null || value.isEmpty ? 'Select a project.' : null,
-                onChanged: _saving ? null : (value) => setState(() => _projectId = value),
+              ValueListenableBuilder<List<SampleProject>>(
+                valueListenable: activeProjects,
+                builder: (context, projects, _) => DropdownButtonFormField<String>(
+                  key: ValueKey(projects.map((project) => project.id).join('|')),
+                  initialValue: projects.any((project) => project.id == _projectId) ? _projectId : null,
+                  decoration: const InputDecoration(labelText: 'Project'),
+                  hint: const Text('Select project'),
+                  items: projects
+                      .map((project) => DropdownMenuItem(value: project.id, child: Text(project.name)))
+                      .toList(),
+                  validator: (value) => value == null || value.isEmpty ? 'Select a project.' : null,
+                  onChanged: _saving ? null : (value) => setState(() => _projectId = value),
+                ),
               ),
               const SizedBox(height: 12),
               TextFormField(

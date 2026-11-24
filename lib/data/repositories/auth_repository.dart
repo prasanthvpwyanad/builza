@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 
 import '../../core/utils/auth_errors.dart';
 import '../../core/utils/join_code.dart';
@@ -37,12 +38,11 @@ class AuthRepository {
     }
   }
 
-  Future<String?> registerCompany({
+  Future<void> registerCompany({
     required String companyName,
     required String adminName,
     required String email,
     required String password,
-    String? secondAdminEmail,
     Uint8List? logoBytes,
     String? logoContentType,
   }) async {
@@ -62,12 +62,11 @@ class AuthRepository {
         await user.sendEmailVerification();
       } catch (_) {}
 
-      return _writeFirstAdminCompany(
+      await _writeFirstAdminCompany(
         user: user,
         companyName: companyName,
         adminName: adminName,
         email: email,
-        secondAdminEmail: secondAdminEmail,
         logoBytes: logoBytes,
         logoContentType: logoContentType,
       );
@@ -113,22 +112,20 @@ class AuthRepository {
     }
   }
 
-  Future<String?> registerCompanyForCurrentUser({
+  Future<void> registerCompanyForCurrentUser({
     required String companyName,
     required String adminName,
-    String? secondAdminEmail,
     Uint8List? logoBytes,
     String? logoContentType,
   }) async {
     final user = _requireCurrentUser();
     try {
       await user.updateDisplayName(adminName.trim());
-      return _writeFirstAdminCompany(
+      await _writeFirstAdminCompany(
         user: user,
         companyName: companyName,
         adminName: adminName,
         email: user.email ?? '',
-        secondAdminEmail: secondAdminEmail,
         logoBytes: logoBytes,
         logoContentType: logoContentType,
       );
@@ -261,13 +258,105 @@ class AuthRepository {
     );
   }
 
-  Future<List<AppUser>> loadCompanyAdmins(String companyId) async {
-    final snap = await TenantPaths.users(_db)
-        .where('companyId', isEqualTo: companyId)
-        .get();
-    final admins = snap.docs.map((doc) => AppUser.fromMap(doc.id, doc.data())).toList()
-      ..sort((a, b) => a.adminSlot.compareTo(b.adminSlot));
-    return admins;
+  Future<List<AppUser>> loadCompanyUsers(String companyId) async {
+    final snap = await TenantPaths.users(_db).where('companyId', isEqualTo: companyId).get();
+    final users = snap.docs.map((doc) => AppUser.fromMap(doc.id, doc.data())).toList()
+      ..sort((a, b) {
+        final byRole = _roleRank(a.role).compareTo(_roleRank(b.role));
+        if (byRole != 0) return byRole;
+        return a.displayName.toLowerCase().compareTo(b.displayName.toLowerCase());
+      });
+    return users;
+  }
+
+  Future<void> createCompanyUser({
+    required String companyId,
+    required String name,
+    required String email,
+    required String password,
+    required String role,
+  }) async {
+    final actor = _requireCurrentUser();
+    final actorProfile = await loadProfile(actor.uid);
+    if (actorProfile == null || !actorProfile.canManageUsers || actorProfile.companyId != companyId) {
+      throw const AuthFailure('Only an administrator can add users.');
+    }
+    if (!UserPrivileges.isKnown(role)) {
+      throw const AuthFailure('Choose a privilege for this user.');
+    }
+    final displayName = name.trim();
+    if (displayName.length < 2 || displayName.length > 80) {
+      throw const AuthFailure('Enter a name between 2 and 80 characters.');
+    }
+    if (password.length < 8) {
+      throw const AuthFailure('Password must be at least 8 characters.');
+    }
+
+    final secondaryAuth = FirebaseAuth.instanceFor(app: await _provisioningApp());
+    UserCredential? credential;
+    try {
+      credential = await secondaryAuth.createUserWithEmailAndPassword(
+        email: email.trim(),
+        password: password,
+      );
+      final created = credential.user;
+      if (created == null) {
+        throw const AuthFailure('Could not create the user.');
+      }
+      await created.updateDisplayName(displayName);
+      await TenantPaths.user(_db, created.uid).set({
+        'companyId': companyId,
+        'email': email.trim().toLowerCase(),
+        'displayName': displayName,
+        'role': role,
+        'createdBy': actor.uid,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+      await secondaryAuth.signOut();
+    } catch (error) {
+      final created = credential?.user;
+      if (created != null) {
+        try {
+          await created.delete();
+        } catch (_) {}
+      }
+      try {
+        await secondaryAuth.signOut();
+      } catch (_) {}
+      throw AuthFailure(describeFirebaseError(error));
+    }
+  }
+
+  Future<void> updateUserRole({
+    required String companyId,
+    required String uid,
+    required String role,
+  }) async {
+    final actor = _requireCurrentUser();
+    final actorProfile = await loadProfile(actor.uid);
+    if (actorProfile == null || !actorProfile.canManageUsers || actorProfile.companyId != companyId) {
+      throw const AuthFailure('Only an administrator can change privileges.');
+    }
+    if (!UserPrivileges.isKnown(role)) {
+      throw const AuthFailure('Choose a valid privilege.');
+    }
+
+    final users = await loadCompanyUsers(companyId);
+    final matches = users.where((item) => item.uid == uid).toList();
+    if (matches.isEmpty) {
+      throw const AuthFailure('That user is not in this company.');
+    }
+    final target = matches.first;
+    if (target.role == role) return;
+    final adminCount = users.where((item) => item.isAdmin).length;
+    if (target.isAdmin && role != UserPrivileges.admin && adminCount <= 1) {
+      throw const AuthFailure('The company needs at least one administrator.');
+    }
+    try {
+      await TenantPaths.user(_db, uid).update({'role': role});
+    } catch (error) {
+      throw AuthFailure(describeFirebaseError(error));
+    }
   }
 
   Future<void> signOut() => _auth.signOut();
@@ -280,12 +369,11 @@ class AuthRepository {
     return user;
   }
 
-  Future<String?> _writeFirstAdminCompany({
+  Future<void> _writeFirstAdminCompany({
     required User user,
     required String companyName,
     required String adminName,
     required String email,
-    String? secondAdminEmail,
     Uint8List? logoBytes,
     String? logoContentType,
   }) async {
@@ -295,7 +383,6 @@ class AuthRepository {
     }
 
     final companyRef = TenantPaths.companies(_db).doc();
-    final inviteEmail = _optionalEmail(secondAdminEmail);
     final hasLogo = logoBytes != null && logoBytes.isNotEmpty;
     final batch = _db.batch();
     batch.set(companyRef, {
@@ -306,7 +393,7 @@ class AuthRepository {
       'adminCount': 1,
       'status': 'active',
       'hasLogo': hasLogo,
-      if (hasLogo) 'logoBytes': Blob(logoBytes!),
+      if (hasLogo) 'logoBytes': Blob(logoBytes),
       if (hasLogo) 'logoContentType': logoContentType ?? 'image/jpeg',
     });
     batch.set(TenantPaths.user(_db, user.uid), {
@@ -318,23 +405,6 @@ class AuthRepository {
       'createdAt': FieldValue.serverTimestamp(),
     });
     await batch.commit();
-
-    if (inviteEmail == null) return null;
-    try {
-      return await createInvite(
-        company: Company(
-          id: companyRef.id,
-          name: companyName.trim(),
-          createdBy: user.uid,
-          adminUids: [user.uid],
-          adminCount: 1,
-          status: 'active',
-        ),
-        secondAdminEmail: inviteEmail,
-      );
-    } catch (_) {
-      return null;
-    }
   }
 
   Future<void> _attachSecondAdmin({
@@ -424,6 +494,26 @@ class AuthRepository {
     if (value is Blob) return value.bytes;
     if (value is List<int>) return Uint8List.fromList(value);
     return null;
+  }
+
+  Future<FirebaseApp> _provisioningApp() async {
+    const name = 'builza-user-provisioning';
+    try {
+      return Firebase.app(name);
+    } on FirebaseException {
+      return Firebase.initializeApp(name: name, options: Firebase.app().options);
+    }
+  }
+
+  int _roleRank(String role) {
+    switch (role) {
+      case UserPrivileges.admin:
+        return 0;
+      case UserPrivileges.accountsManager:
+        return 1;
+      default:
+        return 2;
+    }
   }
 
   String? _optionalEmail(String? value) {

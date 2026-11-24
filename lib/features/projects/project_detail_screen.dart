@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/session/session_scope.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/auth_errors.dart';
 import '../../core/utils/money.dart';
 import '../../data/demo/sample_projects.dart';
 import '../../data/models/cashbook_entry.dart';
@@ -19,11 +20,23 @@ class ProjectDetailScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final session = SessionScope.maybeOf(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Project details')),
+      appBar: AppBar(
+        title: const Text('Project details'),
+        actions: [
+          IconButton(
+            tooltip: 'Delete project',
+            onPressed: () async {
+              final deleted = await confirmDeleteProject(context, project);
+              if (deleted && context.mounted) Navigator.of(context).pop();
+            },
+            icon: const Icon(Icons.delete_outline),
+          ),
+        ],
+      ),
       body: StreamBuilder<List<CashbookEntry>>(
         stream: session?.watchCashbook() ?? Stream.value(const <CashbookEntry>[]),
         builder: (context, snapshot) {
-          final entries = (snapshot.data ?? const <CashbookEntry>[]).where((entry) => entry.projectId == project.id).toList();
+          final entries = entriesForProject(project, snapshot.data ?? const <CashbookEntry>[]);
           final received = entries.where((entry) => !entry.isPaid).fold<int>(0, (sum, entry) => sum + entry.amount);
           final paid = entries.where((entry) => entry.isPaid).fold<int>(0, (sum, entry) => sum + entry.amount);
           return ListView(
@@ -90,7 +103,7 @@ class ProjectDetailScreen extends StatelessWidget {
             ...entries.map(
               (entry) => CashbookEntryTile(
                 entry: entry,
-                onTap: () => showCashbookEntrySheet(context, entry: entry),
+                onTap: () => openCashbookEntryForEdit(context, entry),
               ),
             ),
           const SizedBox(height: 18),
@@ -100,7 +113,7 @@ class ProjectDetailScreen extends StatelessWidget {
             stream: session?.watchDues() ?? Stream.value(const <Due>[]),
             builder: (context, duesSnapshot) {
               final dues = (duesSnapshot.data ?? const <Due>[])
-                  .where((due) => due.isOpen && due.projectId == project.id)
+                  .where((due) => due.isOpen && dueBelongsToProject(project, due))
                   .toList();
               if (dues.isEmpty) {
                 return const Text('No pending dues on this project.', style: TextStyle(color: AppColors.muted));
@@ -143,6 +156,94 @@ class ProjectDetailScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+bool entryBelongsToProject(SampleProject project, CashbookEntry entry) {
+  if (entry.projectId == project.id) return true;
+  final name = project.name.trim().toLowerCase();
+  if (name.isEmpty) return false;
+  return entry.projectName.trim().toLowerCase() == name;
+}
+
+bool dueBelongsToProject(SampleProject project, Due due) {
+  if (due.projectId == project.id) return true;
+  final name = project.name.trim().toLowerCase();
+  if (name.isEmpty) return false;
+  return due.projectName.trim().toLowerCase() == name;
+}
+
+List<CashbookEntry> entriesForProject(SampleProject project, Iterable<CashbookEntry> entries) {
+  return entries.where((entry) => entryBelongsToProject(project, entry)).toList();
+}
+
+int projectCashBalance(SampleProject project, Iterable<CashbookEntry> entries) {
+  final linked = entriesForProject(project, entries);
+  final received = linked.where((entry) => !entry.isPaid).fold<int>(0, (sum, entry) => sum + entry.amount);
+  final paid = linked.where((entry) => entry.isPaid).fold<int>(0, (sum, entry) => sum + entry.amount);
+  return received - paid;
+}
+
+int cashbookEntriesForProject(SampleProject project, Iterable<CashbookEntry> entries) {
+  return entriesForProject(project, entries).length;
+}
+
+Future<bool> confirmDeleteProject(BuildContext context, SampleProject project) async {
+  final session = SessionScope.maybeOf(context);
+  List<CashbookEntry> entries = const [];
+  if (session != null) {
+    try {
+      entries = await session.watchCashbook().first;
+    } catch (_) {
+      if (!context.mounted) return false;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not check cashbook entries for this project.')),
+      );
+      return false;
+    }
+  }
+  if (!context.mounted) return false;
+  final linked = cashbookEntriesForProject(project, entries);
+  if (linked > 0) {
+    final label = linked == 1 ? '1 cashbook entry' : '$linked cashbook entries';
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Cannot delete project'),
+        content: Text('$label ${linked == 1 ? 'is' : 'are'} linked to ${project.name}. Delete is blocked until those entries are removed.'),
+        actions: [
+          FilledButton(onPressed: () => Navigator.pop(context), child: const Text('OK')),
+        ],
+      ),
+    );
+    return false;
+  }
+
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('Delete project?'),
+      content: Text('${project.name} has no cashbook entries and will be removed from the project list.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+        FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Delete')),
+      ],
+    ),
+  );
+  if (confirmed != true || !context.mounted) return false;
+  final current = SessionScope.maybeOf(context);
+  try {
+    if (current != null && current.isAuthenticated) {
+      await current.removeProject(project.id);
+    } else {
+      deleteProject(project.id);
+    }
+  } on AuthFailure catch (error) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+    }
+    return false;
+  }
+  return true;
 }
 
 void openProjectDetails(BuildContext context, SampleProject project) {

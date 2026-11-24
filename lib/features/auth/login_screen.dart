@@ -13,13 +13,11 @@ class LoginScreen extends StatefulWidget {
     super.key,
     this.session,
     required this.onRegister,
-    required this.onJoin,
     this.onPreviewSignedIn,
   });
 
   final SessionController? session;
   final VoidCallback onRegister;
-  final VoidCallback onJoin;
   final VoidCallback? onPreviewSignedIn;
 
   @override
@@ -64,7 +62,7 @@ class _LoginScreenState extends State<LoginScreen> {
       builder: (context) => AlertDialog(
         title: const Text('Forgot password'),
         content: const Text(
-          'Only two authorized administrators can access this company. Ask the other administrator to help you recover the password.',
+          'Ask your company administrator to help you recover the password.',
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('OK')),
@@ -176,15 +174,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
               const SizedBox(height: 8),
-              Center(
-                child: TextButton(
-                  onPressed: busy ? null : widget.onJoin,
-                  child: const Text('Join as Admin 2'),
-                ),
-              ),
-              const SizedBox(height: 8),
               const Text(
-                'New company? Use Register a company. Only two authorized administrators.',
+                'New company? Use Register a company. An administrator adds other users from User privileges.',
                 style: TextStyle(color: AppColors.muted, fontSize: 13, height: 1.35),
               ),
             ],

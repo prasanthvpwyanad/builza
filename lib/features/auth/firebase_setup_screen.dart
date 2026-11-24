@@ -77,7 +77,7 @@ firebase deploy --only firestore:rules,storage
                 ),
                 const SizedBox(height: 16),
                 const Text(
-                  'After configuration, restart the app. Register a company as Admin 1, then invite Admin 2 from Company settings.',
+                  'After configuration, restart the app and register a company. The administrator adds users and sets privileges from User privileges.',
                   style: TextStyle(color: AppColors.muted, fontSize: 13, height: 1.4),
                 ),
               ],

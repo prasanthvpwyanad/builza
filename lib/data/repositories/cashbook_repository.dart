@@ -29,6 +29,7 @@ class CashbookRepository {
     required String category,
     required String paymentMode,
     required String description,
+    required DateTime date,
   }) async {
     try {
       await TenantPaths.transactions(_db, companyId).add({
@@ -41,7 +42,7 @@ class CashbookRepository {
         'description': description.trim(),
         'createdBy': createdBy,
         'createdByName': createdByName,
-        'createdAt': FieldValue.serverTimestamp(),
+        'createdAt': Timestamp.fromDate(_entryDate(date)),
       });
     } catch (error) {
       throw AuthFailure(describeFirebaseError(error));
@@ -59,6 +60,7 @@ class CashbookRepository {
     required String category,
     required String paymentMode,
     required String description,
+    required DateTime date,
   }) async {
     try {
       await TenantPaths.transactions(_db, companyId).doc(entryId).update({
@@ -71,9 +73,23 @@ class CashbookRepository {
         'description': description.trim(),
         'updatedBy': updatedBy,
         'updatedAt': FieldValue.serverTimestamp(),
+        'createdAt': Timestamp.fromDate(_entryDate(date)),
       });
     } catch (error) {
       throw AuthFailure(describeFirebaseError(error));
     }
   }
+
+  Future<void> delete({
+    required String companyId,
+    required String entryId,
+  }) async {
+    try {
+      await TenantPaths.transactions(_db, companyId).doc(entryId).delete();
+    } catch (error) {
+      throw AuthFailure(describeFirebaseError(error));
+    }
+  }
 }
+
+DateTime _entryDate(DateTime date) => DateTime(date.year, date.month, date.day);

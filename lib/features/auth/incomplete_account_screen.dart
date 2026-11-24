@@ -22,10 +22,8 @@ class IncompleteAccountScreen extends StatefulWidget {
 
 class _IncompleteAccountScreenState extends State<IncompleteAccountScreen> {
   final _registerKey = GlobalKey<FormState>();
-  final _joinKey = GlobalKey<FormState>();
   final _companyName = TextEditingController();
   final _adminName = TextEditingController();
-  final _inviteCode = TextEditingController();
   Uint8List? _logoBytes;
   String? _logoContentType;
 
@@ -33,7 +31,6 @@ class _IncompleteAccountScreenState extends State<IncompleteAccountScreen> {
   void dispose() {
     _companyName.dispose();
     _adminName.dispose();
-    _inviteCode.dispose();
     super.dispose();
   }
 
@@ -71,24 +68,6 @@ class _IncompleteAccountScreenState extends State<IncompleteAccountScreen> {
     }
   }
 
-  Future<void> _join() async {
-    final nameError = validatePersonName(_adminName.text);
-    if (nameError != null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(nameError)));
-      return;
-    }
-    if (!_joinKey.currentState!.validate()) return;
-    try {
-      await widget.session.joinCompanyForCurrentUser(
-        inviteCode: _inviteCode.text,
-        adminName: _adminName.text,
-      );
-    } on AuthFailure catch (error) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final email = widget.session.authEmail ?? 'this account';
@@ -106,7 +85,7 @@ class _IncompleteAccountScreenState extends State<IncompleteAccountScreen> {
             ),
             const SizedBox(height: 10),
             Text(
-              '$email is signed in, but it is not linked to a BUILZA company yet. Create a company as Admin 1, or join with an invite code as Admin 2.',
+              '$email is signed in, but it is not linked to a BUILZA company yet. Create a company to continue. An administrator can add other users later.',
               style: const TextStyle(color: AppColors.muted, height: 1.4, fontSize: 15),
             ),
             const SizedBox(height: 22),
@@ -137,26 +116,7 @@ class _IncompleteAccountScreenState extends State<IncompleteAccountScreen> {
                     onPick: _pickLogo,
                   ),
                   const SizedBox(height: 12),
-                  AuthBusyButton(label: 'Create company as Admin 1', busy: busy, onPressed: _createCompany),
-                ],
-              ),
-            ),
-            const SizedBox(height: 28),
-            Form(
-              key: _joinKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('Or join as Admin 2', style: TextStyle(fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 8),
-                  TextFormField(
-                    controller: _inviteCode,
-                    textCapitalization: TextCapitalization.characters,
-                    validator: validateInviteCode,
-                    decoration: const InputDecoration(labelText: 'Invite code'),
-                  ),
-                  const SizedBox(height: 12),
-                  AuthBusyButton(label: 'Join with invite code', busy: busy, onPressed: _join),
+                  AuthBusyButton(label: 'Create company', busy: busy, onPressed: _createCompany),
                 ],
               ),
             ),

@@ -101,7 +101,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
               ...entries.map(
                 (entry) => CashbookEntryTile(
                   entry: entry,
-                  onTap: () => showCashbookEntrySheet(context, entry: entry),
+                  onTap: () => openCashbookEntryForEdit(context, entry),
                 ),
               ),
           ],

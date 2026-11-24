@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../core/session/session_controller.dart';
-import 'join_company_screen.dart';
 import 'login_screen.dart';
 import 'register_company_screen.dart';
 
-enum AuthPage { signIn, register, join }
+enum AuthPage { signIn, register }
 
 class AuthFlow extends StatefulWidget {
   const AuthFlow({
@@ -31,13 +30,8 @@ class _AuthFlowState extends State<AuthFlow> {
           session: widget.session,
           onPreviewSignedIn: widget.onPreviewSignedIn,
           onRegister: () => setState(() => _page = AuthPage.register),
-          onJoin: () => setState(() => _page = AuthPage.join),
         ),
       AuthPage.register => RegisterCompanyScreen(
-          session: widget.session,
-          onBackToLogin: () => setState(() => _page = AuthPage.signIn),
-        ),
-      AuthPage.join => JoinCompanyScreen(
           session: widget.session,
           onBackToLogin: () => setState(() => _page = AuthPage.signIn),
         ),

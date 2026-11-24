@@ -7,7 +7,7 @@ String? validateCompanyName(String? value) {
 
 String? validatePersonName(String? value) {
   final text = value?.trim() ?? '';
-  if (text.length < 2) return 'Enter the administrator name.';
+  if (text.length < 2) return 'Enter the name.';
   if (text.length > 80) return 'Name must be 80 characters or fewer.';
   return null;
 }

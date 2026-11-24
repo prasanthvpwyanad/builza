@@ -48,7 +48,7 @@ List<DateTime> reportMonths(List<CashbookEntry> entries) {
 
 Map<String, MoneySplit> totalsByProject(List<CashbookEntry> entries) {
   final splits = <String, MoneySplit>{
-    for (final project in sampleProjects) project.name: const MoneySplit(),
+    for (final project in activeProjects.value) project.name: const MoneySplit(),
   };
   for (final entry in entries) {
     final name = entry.projectName.trim().isEmpty ? 'Unassigned' : entry.projectName;

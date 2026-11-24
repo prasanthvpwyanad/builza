@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 
 import '../../core/session/session_scope.dart';
 import '../../core/theme/app_theme.dart';
@@ -7,6 +8,17 @@ import '../../core/utils/auth_errors.dart';
 import '../../core/utils/money.dart';
 import '../../data/demo/sample_projects.dart';
 import '../../data/models/cashbook_entry.dart';
+
+void openCashbookEntryForEdit(BuildContext context, CashbookEntry entry) {
+  final user = SessionScope.maybeOf(context)?.user;
+  if (user == null || !user.canEditCashbook) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Only an admin or accounts manager can edit cashbook entries.')),
+    );
+    return;
+  }
+  showCashbookEntrySheet(context, entry: entry);
+}
 
 Future<void> showCashbookEntrySheet(BuildContext context, {CashbookEntry? entry}) {
   return showModalBottomSheet<void>(
@@ -34,6 +46,7 @@ class _AddEntrySheetState extends State<AddEntrySheet> {
   late String _category;
   late String _paymentMode;
   String? _projectId;
+  late DateTime _date;
   bool _saving = false;
 
   static const _categories = ['Material', 'Labour', 'Transport', 'Advance', 'Other'];
@@ -48,7 +61,9 @@ class _AddEntrySheetState extends State<AddEntrySheet> {
     _isReceived = entry != null && !entry.isPaid;
     _category = _categories.contains(entry?.category) ? entry!.category : 'Material';
     _paymentMode = _modes.contains(entry?.paymentMode) ? entry!.paymentMode : 'Cash';
-    _projectId = sampleProjects.any((project) => project.id == entry?.projectId) ? entry!.projectId : null;
+    _projectId = activeProjects.value.any((project) => project.id == entry?.projectId) ? entry!.projectId : null;
+    final existing = entry?.createdAt;
+    _date = existing == null ? _today() : DateTime(existing.year, existing.month, existing.day);
     if (entry != null) {
       _amount.text = entry.amount.toString();
       _description.text = entry.description;
@@ -71,9 +86,15 @@ class _AddEntrySheetState extends State<AddEntrySheet> {
       );
       return;
     }
+    if (_isEditing && session.user?.canEditCashbook != true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Only an admin or accounts manager can edit cashbook entries.')),
+      );
+      return;
+    }
     final amount = parseRupees(_amount.text);
     if (amount == null) return;
-    final project = sampleProjects.firstWhere((item) => item.id == _projectId);
+    final project = activeProjects.value.firstWhere((item) => item.id == _projectId);
     setState(() => _saving = true);
     try {
       if (_isEditing) {
@@ -86,6 +107,7 @@ class _AddEntrySheetState extends State<AddEntrySheet> {
           category: _category,
           paymentMode: _paymentMode,
           description: _description.text,
+          date: _date,
         );
       } else {
         await session.addCashbookEntry(
@@ -96,6 +118,7 @@ class _AddEntrySheetState extends State<AddEntrySheet> {
           category: _category,
           paymentMode: _paymentMode,
           description: _description.text,
+          date: _date,
         );
       }
       if (!mounted) return;
@@ -110,6 +133,42 @@ class _AddEntrySheetState extends State<AddEntrySheet> {
           ),
         ),
       );
+    } on AuthFailure catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _delete() async {
+    final entry = widget.entry;
+    final session = SessionScope.maybeOf(context);
+    if (entry == null || session == null || session.user?.canEditCashbook != true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Only an admin or accounts manager can delete cashbook entries.')),
+      );
+      return;
+    }
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete cashbook entry?'),
+        content: Text('${entry.title} will be removed from the cashbook.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Delete')),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _saving = true);
+    try {
+      await session.deleteCashbookEntry(entryId: entry.id);
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      Navigator.pop(context, true);
+      messenger.showSnackBar(const SnackBar(content: Text('Cashbook entry deleted.')));
     } on AuthFailure catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
@@ -142,6 +201,38 @@ class _AddEntrySheetState extends State<AddEntrySheet> {
                 onSelectionChanged: _saving ? null : (value) => setState(() => _isReceived = value.first),
               ),
               const SizedBox(height: 14),
+              FormField<DateTime>(
+                initialValue: _date,
+                validator: (value) => value == null ? 'Select a date.' : null,
+                builder: (field) {
+                  final selected = field.value ?? _date;
+                  return InkWell(
+                    onTap: _saving
+                        ? null
+                        : () async {
+                            final picked = await showDatePicker(
+                              context: context,
+                              initialDate: selected,
+                              firstDate: DateTime(2020),
+                              lastDate: DateTime(DateTime.now().year + 2),
+                            );
+                            if (picked == null) return;
+                            final day = DateTime(picked.year, picked.month, picked.day);
+                            setState(() => _date = day);
+                            field.didChange(day);
+                          },
+                    child: InputDecorator(
+                      decoration: InputDecoration(
+                        labelText: 'Date',
+                        errorText: field.errorText,
+                        suffixIcon: const Icon(Icons.calendar_today_outlined),
+                      ),
+                      child: Text(DateFormat('d MMM yyyy').format(selected)),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 12),
               TextFormField(
                 controller: _amount,
                 enabled: !_saving,
@@ -151,15 +242,19 @@ class _AddEntrySheetState extends State<AddEntrySheet> {
                 decoration: const InputDecoration(labelText: 'Amount (₹)', prefixText: '₹ '),
               ),
               const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                initialValue: _projectId,
-                decoration: const InputDecoration(labelText: 'Project'),
-                hint: const Text('Select project'),
-                items: sampleProjects
-                    .map((project) => DropdownMenuItem(value: project.id, child: Text(project.name)))
-                    .toList(),
-                validator: (value) => value == null || value.isEmpty ? 'Select a project.' : null,
-                onChanged: _saving ? null : (value) => setState(() => _projectId = value),
+              ValueListenableBuilder<List<SampleProject>>(
+                valueListenable: activeProjects,
+                builder: (context, projects, _) => DropdownButtonFormField<String>(
+                  key: ValueKey(projects.map((project) => project.id).join('|')),
+                  initialValue: projects.any((project) => project.id == _projectId) ? _projectId : null,
+                  decoration: const InputDecoration(labelText: 'Project'),
+                  hint: const Text('Select project'),
+                  items: projects
+                      .map((project) => DropdownMenuItem(value: project.id, child: Text(project.name)))
+                      .toList(),
+                  validator: (value) => value == null || value.isEmpty ? 'Select a project.' : null,
+                  onChanged: _saving ? null : (value) => setState(() => _projectId = value),
+                ),
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
@@ -201,10 +296,22 @@ class _AddEntrySheetState extends State<AddEntrySheet> {
                 ),
               ),
               const SizedBox(height: 8),
+              if (_isEditing)
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: OutlinedButton.icon(
+                    onPressed: _saving ? null : _delete,
+                    icon: const Icon(Icons.delete_outline),
+                    label: const Text('Delete entry'),
+                    style: OutlinedButton.styleFrom(foregroundColor: AppColors.red),
+                  ),
+                ),
+              const SizedBox(height: 8),
               Text(
                 _isEditing
-                    ? 'This updates the saved entry for this company.'
-                    : 'Saved only for this company. Only the two administrators can see it.',
+                    ? 'An admin or accounts manager can update or delete this entry.'
+                    : 'Saved only for this company. Editing is limited to an admin or accounts manager.',
                 style: const TextStyle(color: AppColors.muted, fontSize: 12, height: 1.35),
               ),
             ],
@@ -213,4 +320,9 @@ class _AddEntrySheetState extends State<AddEntrySheet> {
       ),
     );
   }
+}
+
+DateTime _today() {
+  final now = DateTime.now();
+  return DateTime(now.year, now.month, now.day);
 }

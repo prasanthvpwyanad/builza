@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/builza_mark.dart';
 
 class AuthSplit extends StatelessWidget {
@@ -80,111 +79,24 @@ class _BrandPane extends StatelessWidget {
             child: _Blob(size: 180, color: Colors.white.withValues(alpha: 0.05)),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(48, 56, 48, 40),
+            padding: const EdgeInsets.symmetric(horizontal: 56, vertical: 48),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 40),
                   decoration: BoxDecoration(
                     color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(28),
                   ),
-                  child: const BuilzaLogo(height: 58),
+                  child: const BuilzaLogo(height: 160),
                 ),
-                const SizedBox(height: 18),
-                Text(
-                  'BUILD. MANAGE. GROW.',
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.88),
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.6,
-                  ),
-                ),
-                const Spacer(),
-                const _PhonePreview(),
               ],
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _PhonePreview extends StatelessWidget {
-  const _PhonePreview();
-
-  @override
-  Widget build(BuildContext context) {
-    return Align(
-      alignment: Alignment.bottomRight,
-      child: Container(
-        width: 230,
-        height: 300,
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.14),
-          borderRadius: BorderRadius.circular(36),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
-        ),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(14, 18, 14, 14),
-          decoration: BoxDecoration(
-            color: const Color(0xFFF7FAFF),
-            borderRadius: BorderRadius.circular(26),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                height: 72,
-                width: double.infinity,
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(colors: [AppColors.navy, AppColors.blue]),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: const Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('CASH IN HAND', style: TextStyle(color: Colors.white70, fontSize: 9, letterSpacing: 0.8)),
-                    SizedBox(height: 4),
-                    Text('₹ 1,80,000', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 18)),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 10),
-              _miniRow('AMRUTHA WAYANAD', '₹ 65,000'),
-              _miniRow('PHINO WAYANAD', '₹ 48,500'),
-              _miniRow('SANJANA PUNNOL', '₹ 66,500'),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  static Widget _miniRow(String title, String amount) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(title, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: AppColors.ink)),
-            ),
-            Text(amount, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: AppColors.green)),
-          ],
-        ),
       ),
     );
   }

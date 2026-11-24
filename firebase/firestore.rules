@@ -17,11 +17,33 @@ service cloud.firestore {
       return /databases/$(database)/documents/joinCodes/$(code);
     }
 
-    function isCompanyAdmin(companyId) {
+    function isCompanyMember(companyId) {
       return signedIn()
         && exists(userPath(request.auth.uid))
-        && get(userPath(request.auth.uid)).data.companyId == companyId
-        && request.auth.uid in get(companyPath(companyId)).data.adminUids;
+        && get(userPath(request.auth.uid)).data.companyId == companyId;
+    }
+
+    function isCompanyAdmin(companyId) {
+      return isCompanyMember(companyId)
+        && get(userPath(request.auth.uid)).data.role == 'admin';
+    }
+
+    function canEditCashbook(companyId) {
+      return isCompanyMember(companyId)
+        && get(userPath(request.auth.uid)).data.role in ['admin', 'accounts_manager'];
+    }
+
+    function validMemberProfile() {
+      return request.resource.data.role in ['admin', 'accounts_manager', 'member']
+        && request.resource.data.companyId is string
+        && request.resource.data.companyId.size() > 0
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() >= 2
+        && request.resource.data.displayName.size() <= 80
+        && request.resource.data.email is string
+        && request.resource.data.email.size() > 3
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.createdBy == request.auth.uid;
     }
 
     function validAdminProfile() {
@@ -93,26 +115,49 @@ service cloud.firestore {
         && exists(userPath(request.auth.uid))
         && resource.data.companyId == get(userPath(request.auth.uid)).data.companyId;
 
-      allow create: if signedIn()
-        && request.auth.uid == uid
-        && !exists(userPath(uid))
-        && validAdminProfile()
-        && request.resource.data.keys().hasOnly([
-          'companyId', 'email', 'displayName', 'role', 'adminSlot', 'createdAt', 'joinCode'
-        ])
-        && (creatingFirstAdmin() || creatingSecondAdmin());
+      allow create: if signedIn() && (
+        (
+          request.auth.uid == uid
+          && !exists(userPath(uid))
+          && validAdminProfile()
+          && request.resource.data.keys().hasOnly([
+            'companyId', 'email', 'displayName', 'role', 'adminSlot', 'createdAt', 'joinCode'
+          ])
+          && (creatingFirstAdmin() || creatingSecondAdmin())
+        )
+        || (
+          request.auth.uid != uid
+          && !exists(userPath(uid))
+          && validMemberProfile()
+          && isCompanyAdmin(request.resource.data.companyId)
+          && request.resource.data.keys().hasOnly([
+            'companyId', 'email', 'displayName', 'role', 'createdBy', 'createdAt'
+          ])
+        )
+      );
 
-      allow update: if signedIn()
-        && request.auth.uid == uid
-        && request.resource.data.companyId == resource.data.companyId
-        && request.resource.data.role == resource.data.role
-        && request.resource.data.adminSlot == resource.data.adminSlot;
+      allow update: if signedIn() && (
+        (
+          request.auth.uid == uid
+          && request.resource.data.companyId == resource.data.companyId
+          && request.resource.data.role == resource.data.role
+          && request.resource.data.get('adminSlot', 0) == resource.data.get('adminSlot', 0)
+        )
+        || (
+          isCompanyAdmin(resource.data.companyId)
+          && request.resource.data.companyId == resource.data.companyId
+          && request.resource.data.email == resource.data.email
+          && request.resource.data.displayName == resource.data.displayName
+          && request.resource.data.role in ['admin', 'accounts_manager', 'member']
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role'])
+        )
+      );
 
       allow delete: if false;
     }
 
     match /companies/{companyId} {
-      allow read: if isCompanyAdmin(companyId);
+      allow read: if isCompanyMember(companyId);
 
       allow create: if signedIn()
         && !exists(userPath(request.auth.uid))
@@ -137,8 +182,17 @@ service cloud.firestore {
 
       allow delete: if false;
 
-      match /{document=**} {
-        allow read, write: if isCompanyAdmin(companyId);
+      match /projects/{projectId} {
+        allow read, write: if isCompanyMember(companyId);
+      }
+
+      match /dues/{dueId} {
+        allow read, write: if isCompanyMember(companyId);
+      }
+
+      match /transactions/{entryId} {
+        allow read, create: if isCompanyMember(companyId);
+        allow update, delete: if canEditCashbook(companyId);
       }
     }
 
@@ -146,15 +200,7 @@ service cloud.firestore {
       allow get: if signedIn();
       allow list: if false;
 
-      allow create: if signedIn()
-        && code.matches('^[A-Z0-9]{8}$')
-        && request.resource.data.used == false
-        && request.resource.data.createdBy == request.auth.uid
-        && request.resource.data.companyId is string
-        && request.resource.data.createdAt is timestamp
-        && request.resource.data.expiresAt is timestamp
-        && isCompanyAdmin(request.resource.data.companyId)
-        && get(companyPath(request.resource.data.companyId)).data.adminCount < 2;
+      allow create: if false;
 
       allow update: if signedIn()
         && resource.data.used == false

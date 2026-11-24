@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 class SampleProjectEntry {
   const SampleProjectEntry({
     required this.title,
@@ -60,6 +62,54 @@ class SampleProject {
   final String notes;
   final List<SampleProjectEntry> entries;
   final List<SampleProjectDue> dues;
+
+  Map<String, dynamic> toMap() {
+    return {
+      'name': name,
+      'client': client,
+      'clientPhone': clientPhone,
+      'location': location,
+      'status': status,
+      'startedOn': startedOn,
+      'agreement': agreement,
+      'received': received,
+      'paid': paid,
+      'balance': balance,
+      'notes': notes,
+    };
+  }
+
+  factory SampleProject.fromMap(String id, Map<String, dynamic> data) {
+    return SampleProject(
+      id: id,
+      name: data['name'] as String? ?? '',
+      client: data['client'] as String? ?? '',
+      clientPhone: data['clientPhone'] as String? ?? '',
+      location: data['location'] as String? ?? '',
+      status: data['status'] as String? ?? 'In progress',
+      startedOn: data['startedOn'] as String? ?? '',
+      agreement: data['agreement'] as String? ?? '₹ 0',
+      received: data['received'] as String? ?? '₹ 0',
+      paid: data['paid'] as String? ?? '₹ 0',
+      balance: data['balance'] as String? ?? '₹ 0',
+      notes: data['notes'] as String? ?? '',
+      entries: const [],
+      dues: const [],
+    );
+  }
+}
+
+final activeProjects = ValueNotifier<List<SampleProject>>(List<SampleProject>.of(sampleProjects));
+
+void deleteProject(String id) {
+  activeProjects.value = [
+    for (final project in activeProjects.value)
+      if (project.id != id) project,
+  ];
+}
+
+void addProject(SampleProject project) {
+  activeProjects.value = [...activeProjects.value, project];
 }
 
 const sampleProjects = [

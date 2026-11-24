@@ -19,7 +19,17 @@ class AppUser {
   final int adminSlot;
   final DateTime? createdAt;
 
-  bool get isAdmin => role == 'admin';
+  bool get isAdmin => role == UserPrivileges.admin;
+
+  bool get isAccountsManager => role == UserPrivileges.accountsManager;
+
+  bool get canEditCashbook => isAdmin || isAccountsManager;
+
+  bool get canManageProjects => isAdmin || isAccountsManager;
+
+  bool get canManageUsers => isAdmin;
+
+  String get roleLabel => UserPrivileges.label(role);
 
   String get firstName {
     final parts = displayName.trim().split(RegExp(r'\s+'));
@@ -36,6 +46,29 @@ class AppUser {
       adminSlot: (data['adminSlot'] as num?)?.toInt() ?? 1,
       createdAt: _readDate(data['createdAt']),
     );
+  }
+}
+
+class UserPrivileges {
+  const UserPrivileges._();
+
+  static const admin = 'admin';
+  static const accountsManager = 'accounts_manager';
+  static const member = 'member';
+
+  static const values = [member, accountsManager, admin];
+
+  static bool isKnown(String role) => values.contains(role);
+
+  static String label(String role) {
+    switch (role) {
+      case admin:
+        return 'Admin';
+      case accountsManager:
+        return 'Accounts manager';
+      default:
+        return 'User';
+    }
   }
 }
 
