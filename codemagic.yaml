@@ -77,3 +77,25 @@ workflows:
     artifacts:
       - Builza.ipa
       - build/ios/iphoneos/*.app
+
+  ios-simulator-workflow:
+    name: BUILZA iOS Simulator Build
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Get Flutter dependencies
+        script: flutter pub get
+      - name: Build iOS Simulator app
+        script: flutter build ios --simulator --debug
+      - name: Create ZIP for Appetize
+        script: |
+          cd build/ios/iphonesimulator
+          mkdir -p "$CM_BUILD_DIR/build/ios/appetize"
+          zip -r "$CM_BUILD_DIR/build/ios/appetize/BUILZA-Simulator.zip" Runner.app
+    artifacts:
+      - build/ios/appetize/*.zip
+      - /tmp/xcodebuild_logs/*.log
