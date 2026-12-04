@@ -58,6 +58,8 @@ workflows:
     integrations:
       app_store_connect: builza
     environment:
+      groups:
+        - code-signing
       flutter: stable
       xcode: latest
       cocoapods: default
