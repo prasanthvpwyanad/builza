@@ -59,7 +59,7 @@ class DefaultFirebaseOptions {
     messagingSenderId: '1092308165588',
     projectId: 'builza',
     storageBucket: 'builza.firebasestorage.app',
-    iosBundleId: 'com.example.builza',
+    iosBundleId: 'com.prasanthvpwyanad.builza',
   );
 
   static const FirebaseOptions macos = ios;

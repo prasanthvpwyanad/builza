@@ -55,28 +55,29 @@ workflows:
     name: Builza iOS
     max_build_duration: 60
     instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: builza
     environment:
       flutter: stable
       xcode: latest
       cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.prasanthvpwyanad.builza
     scripts:
+      - name: Set up code signing
+        script: xcode-project use-profiles
       - name: Get Flutter packages
         script: flutter pub get
       - name: Install CocoaPods
         script: find . -name "Podfile" -execdir pod install \;
-      - name: Build iOS app
-        script: flutter build ios --release --no-codesign
-      - name: Package Builza.ipa
+      - name: Build signed iOS app
         script: |
-          APP_PATH=$(find "$CM_BUILD_DIR/build/ios/iphoneos" -maxdepth 1 -name "*.app" | head -n 1)
-          rm -rf "$CM_BUILD_DIR/Payload"
-          mkdir -p "$CM_BUILD_DIR/Payload"
-          cp -R "$APP_PATH" "$CM_BUILD_DIR/Payload/"
-          cd "$CM_BUILD_DIR"
-          zip -r Builza.ipa Payload
+          flutter build ipa --release \
+            --export-options-plist=/Users/builder/export_options.plist
     artifacts:
-      - Builza.ipa
-      - build/ios/iphoneos/*.app
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
 
   ios-simulator-workflow:
     name: BUILZA iOS Simulator Build
