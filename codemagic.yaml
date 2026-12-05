@@ -115,3 +115,54 @@ workflows:
     artifacts:
       - build/ios/appetize/*.zip
       - /tmp/xcodebuild_logs/*.log
+
+  builza-ios-testflight:
+    name: Builza iOS → TestFlight
+    # No triggering block: start this workflow manually in Codemagic.
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    integrations:
+      # App Store Connect API key added in Codemagic → Team integrations → Developer Portal.
+      app_store_connect: codemagic_asc_key
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.prasanthvpwyanad.builza
+      vars:
+        # TODO: numeric Apple ID of the Builza app
+        # (App Store Connect → Builza → App Information → Apple ID).
+        APP_STORE_APPLE_ID: 0000000000
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Get Flutter packages
+        script: flutter pub get
+      - name: Analyze (infos/warnings don't fail the build)
+        script: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - name: Unit & widget tests
+        script: flutter test
+      - name: Apply code signing profiles to Xcode project
+        script: xcode-project use-profiles
+      - name: Install CocoaPods (if a Podfile exists)
+        script: |
+          if [ -f ios/Podfile ]; then
+            cd ios && pod install
+          fi
+      - name: Build signed IPA
+        script: |
+          LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" || echo 0)
+          BUILD_NUMBER=$((LATEST + 1))
+          echo "Building build number $BUILD_NUMBER"
+          flutter build ipa --release \
+            --build-number=$BUILD_NUMBER \
+            --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+        # beta_groups:
+        #   - External Testers

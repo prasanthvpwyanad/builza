@@ -82,3 +82,17 @@ Firestore rules allow an administrator to read and write only their own company.
 - Use immutable transaction records / audit logs for edits and deletions.
 - Do not calculate financial totals from untrusted client-side values alone.
 - Daily Google Drive backup needs a secure server-side integration. Do not embed private credentials in the app.
+
+## TestFlight via Codemagic
+
+The `builza-ios-testflight` workflow in `codemagic.yaml` builds a signed IPA and uploads it to TestFlight. Start it manually in Codemagic.
+
+One-time setup:
+1. **Apple Developer portal → Identifiers:** register the bundle ID `com.prasanthvpwyanad.builza`.
+2. **App Store Connect → Apps → +:** create the iOS app with that bundle ID. Copy its numeric **Apple ID** (App Information) into `APP_STORE_APPLE_ID` in `codemagic.yaml`.
+3. **Codemagic → Team settings → Team integrations → Developer Portal:** add an App Store Connect API key named `codemagic_asc_key`.
+4. **Codemagic → Code signing identities:** add an Apple Distribution certificate, then fetch the App Store provisioning profile for `com.prasanthvpwyanad.builza`.
+5. **Codemagic:** add this repository, pick the branch, and run **Builza iOS → TestFlight**.
+6. **App Store Connect → TestFlight:** add testers under Internal Testing. They install the app with the TestFlight app.
+
+The build number increments automatically from the latest TestFlight build. The version name comes from `pubspec.yaml`.
