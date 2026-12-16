@@ -99,7 +99,7 @@ class _RegisterCompanyScreenState extends State<RegisterCompanyScreen> {
               ),
               const SizedBox(height: 8),
               const Text(
-                'Creates an isolated workspace. You become the administrator and can add users from User privileges.',
+                'Everything starts here. Create your company workspace, manage your team, and bring your projects together in one place.',
                 style: TextStyle(color: AppColors.muted, height: 1.4),
               ),
               const SizedBox(height: 24),
@@ -139,8 +139,12 @@ class _RegisterCompanyScreenState extends State<RegisterCompanyScreen> {
                 keyboardType: TextInputType.emailAddress,
                 autofillHints: const [AutofillHints.email],
                 textInputAction: TextInputAction.next,
+                autovalidateMode: AutovalidateMode.onUserInteraction,
                 validator: validateEmail,
-                decoration: const InputDecoration(labelText: 'Email'),
+                decoration: const InputDecoration(
+                  labelText: 'Email',
+                  hintText: 'yourname@example.com',
+                ),
               ),
               const SizedBox(height: 12),
               PasswordField(

@@ -33,6 +33,25 @@ service cloud.firestore {
         && get(userPath(request.auth.uid)).data.role in ['admin', 'accounts_manager'];
     }
 
+    function callerRole() {
+      return get(userPath(request.auth.uid)).data.role;
+    }
+
+    function callerProjectIds() {
+      return get(userPath(request.auth.uid)).data.get('projectIds', []);
+    }
+
+    function canReadProject(companyId, projectId) {
+      return isCompanyMember(companyId) && (
+        callerRole() != 'customer'
+        || (callerProjectIds() is list && projectId in callerProjectIds())
+      );
+    }
+
+    function staffMember(companyId) {
+      return isCompanyMember(companyId) && callerRole() != 'customer';
+    }
+
     function validMemberProfile() {
       return request.resource.data.role in ['admin', 'accounts_manager', 'member']
         && request.resource.data.companyId is string
@@ -107,12 +126,14 @@ service cloud.firestore {
         request.auth.uid == uid
         || (
           exists(userPath(request.auth.uid))
+          && callerRole() != 'customer'
           && resource.data.companyId == get(userPath(request.auth.uid)).data.companyId
         )
       );
 
       allow list: if signedIn()
         && exists(userPath(request.auth.uid))
+        && callerRole() != 'customer'
         && resource.data.companyId == get(userPath(request.auth.uid)).data.companyId;
 
       allow create: if signedIn() && (
@@ -134,14 +155,46 @@ service cloud.firestore {
             'companyId', 'email', 'displayName', 'role', 'createdBy', 'createdAt'
           ])
         )
+        || (
+          request.auth.uid == uid
+          && !exists(userPath(uid))
+          && request.resource.data.role == 'customer'
+          && request.resource.data.companyId is string
+          && request.resource.data.displayName is string
+          && request.resource.data.displayName.size() >= 2
+          && request.resource.data.email is string
+          && request.resource.data.email.lower() == request.auth.token.email.lower()
+          && request.resource.data.projectIds is list
+          && request.resource.data.projectIds.size() == 1
+          && request.resource.data.referralCode is string
+          && request.resource.data.referralCode.matches('^[A-Z0-9]{8}$')
+          && request.resource.data.createdAt is timestamp
+          && request.resource.data.keys().hasOnly([
+            'companyId', 'email', 'displayName', 'role', 'projectIds', 'referralCode', 'createdAt'
+          ])
+          && existsAfter(/databases/$(database)/documents/customerCodes/$(request.resource.data.referralCode))
+          && getAfter(/databases/$(database)/documents/customerCodes/$(request.resource.data.referralCode)).data.used == true
+          && getAfter(/databases/$(database)/documents/customerCodes/$(request.resource.data.referralCode)).data.usedBy == request.auth.uid
+          && getAfter(/databases/$(database)/documents/customerCodes/$(request.resource.data.referralCode)).data.companyId == request.resource.data.companyId
+          && getAfter(/databases/$(database)/documents/customerCodes/$(request.resource.data.referralCode)).data.projectId == request.resource.data.projectIds[0]
+        )
       );
 
       allow update: if signedIn() && (
         (
           request.auth.uid == uid
+          && resource.data.role != 'customer'
           && request.resource.data.companyId == resource.data.companyId
           && request.resource.data.role == resource.data.role
           && request.resource.data.get('adminSlot', 0) == resource.data.get('adminSlot', 0)
+        )
+        || (
+          request.auth.uid == uid
+          && resource.data.role == 'customer'
+          && request.resource.data.role == 'customer'
+          && request.resource.data.companyId == resource.data.companyId
+          && request.resource.data.email == resource.data.email
+          && request.resource.data.projectIds == resource.data.projectIds
         )
         || (
           isCompanyAdmin(resource.data.companyId)
@@ -150,6 +203,19 @@ service cloud.firestore {
           && request.resource.data.displayName == resource.data.displayName
           && request.resource.data.role in ['admin', 'accounts_manager', 'member']
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role'])
+        )
+        || (
+          isCompanyMember(resource.data.companyId)
+          && callerRole() in ['admin', 'accounts_manager']
+          && resource.data.role == 'customer'
+          && request.resource.data.role == 'customer'
+          && request.resource.data.companyId == resource.data.companyId
+          && request.resource.data.email == resource.data.email
+          && request.resource.data.displayName == resource.data.displayName
+          && request.resource.data.projectIds is list
+          && resource.data.projectIds.hasAll(request.resource.data.projectIds)
+          && request.resource.data.projectIds.size() < resource.data.projectIds.size()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['projectIds'])
         )
       );
 
@@ -183,17 +249,109 @@ service cloud.firestore {
       allow delete: if false;
 
       match /projects/{projectId} {
-        allow read, write: if isCompanyMember(companyId);
+        // Staff can list every project. A customer query must filter
+        // customerUids with array-contains, which matches this rule.
+        allow read: if isCompanyMember(companyId) && callerRole() != 'customer';
+        allow read: if isCompanyMember(companyId)
+          && request.auth.uid in resource.data.customerUids;
+
+        allow create, delete: if staffMember(companyId) && callerRole() in ['admin', 'accounts_manager'];
+
+        allow update: if (
+            staffMember(companyId) && callerRole() in ['admin', 'accounts_manager']
+          ) || (
+            signedIn()
+            && existsAfter(userPath(request.auth.uid))
+            && getAfter(userPath(request.auth.uid)).data.role == 'customer'
+            && getAfter(userPath(request.auth.uid)).data.projectIds[0] == projectId
+            && request.auth.uid in request.resource.data.customerUids
+            && !(request.auth.uid in resource.data.get('customerUids', []))
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['customerUids'])
+          );
+
+        match /files/{fileId} {
+          allow read: if canReadProject(companyId, projectId);
+
+          allow create, update: if staffMember(companyId)
+            && callerRole() in ['admin', 'accounts_manager']
+            && request.resource.data.fileName is string
+            && request.resource.data.contentType is string
+            && request.resource.data.sizeBytes is int
+            && request.resource.data.sizeBytes > 0
+            && request.resource.data.sizeBytes <= 15728640
+            && request.resource.data.partCount is int
+            && request.resource.data.partCount > 0
+            && request.resource.data.partCount <= 24;
+
+          allow delete: if staffMember(companyId) && callerRole() in ['admin', 'accounts_manager'];
+
+          match /parts/{partId} {
+            allow read: if canReadProject(companyId, projectId);
+
+            allow create, update: if staffMember(companyId)
+              && callerRole() in ['admin', 'accounts_manager']
+              && request.resource.data.bytes is bytes
+              && request.resource.data.bytes.size() > 0
+              && request.resource.data.bytes.size() < 800000;
+
+            allow delete: if staffMember(companyId) && callerRole() in ['admin', 'accounts_manager'];
+          }
+        }
+
+        match /photos/{photoId} {
+          allow read: if canReadProject(companyId, projectId);
+
+          allow create: if canReadProject(companyId, projectId)
+            && request.resource.data.uploadedBy == request.auth.uid
+            && request.resource.data.uploadedByName is string
+            && request.resource.data.contentType is string
+            && request.resource.data.contentType.matches('image/.*')
+            && request.resource.data.image is bytes
+            && request.resource.data.image.size() > 0
+            && request.resource.data.image.size() < 900000
+            && request.resource.data.createdAt is timestamp
+            && (
+              callerRole() in ['admin', 'accounts_manager']
+              || callerRole() == 'customer'
+            );
+
+          allow update, delete: if false;
+        }
       }
 
       match /dues/{dueId} {
-        allow read, write: if isCompanyMember(companyId);
+        allow read, write: if staffMember(companyId);
       }
 
       match /transactions/{entryId} {
-        allow read, create: if isCompanyMember(companyId);
+        allow read, create: if staffMember(companyId);
         allow update, delete: if canEditCashbook(companyId);
       }
+    }
+
+    match /customerCodes/{code} {
+      allow get: if signedIn();
+      allow list: if false;
+
+      allow create: if signedIn()
+        && exists(userPath(request.auth.uid))
+        && get(userPath(request.auth.uid)).data.role in ['admin', 'accounts_manager']
+        && request.resource.data.companyId == get(userPath(request.auth.uid)).data.companyId
+        && request.resource.data.projectId is string
+        && request.resource.data.projectId.size() > 0
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.used == false
+        && request.resource.data.createdAt is timestamp
+        && code.matches('^[A-Z0-9]{8}$')
+        && request.resource.data.keys().hasOnly(['companyId', 'projectId', 'createdBy', 'used', 'createdAt']);
+
+      allow update: if signedIn()
+        && resource.data.used == false
+        && request.resource.data.used == true
+        && request.resource.data.usedBy == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used', 'usedBy', 'usedAt']);
+
+      allow delete: if false;
     }
 
     match /joinCodes/{code} {

@@ -38,11 +38,26 @@ String describeFirebaseError(Object error) {
   if (error is FirebaseException) {
     switch (error.code) {
       case 'permission-denied':
+      case 'unauthorized':
+        if (error.plugin == 'firebase_storage') {
+          return 'Permission denied. Deploy the BUILZA Storage rules to your Firebase project.';
+        }
         return 'Permission denied. Deploy the BUILZA Firestore rules to your Firebase project.';
       case 'unavailable':
         return 'Firebase is temporarily unavailable. Try again.';
       case 'not-found':
+      case 'object-not-found':
+      case 'bucket-not-found':
+        if (error.plugin == 'firebase_storage') {
+          return 'Photo storage is not ready yet. Turn on Firebase Storage for BUILZA, then try again.';
+        }
         return 'That invite code or company could not be found.';
+      case 'unknown':
+      case 'retry-limit-exceeded':
+        if (error.plugin == 'firebase_storage') {
+          return 'The photo could not be saved. Check your connection and try again.';
+        }
+        return 'Could not complete the request. Please try again.';
       default:
         return 'Could not complete the request. Please try again.';
     }

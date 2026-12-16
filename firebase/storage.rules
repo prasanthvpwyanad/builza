@@ -5,12 +5,34 @@ service firebase.storage {
       return request.auth != null;
     }
 
-    function callerCompanyId() {
-      return firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.companyId;
+    function userDoc() {
+      return firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function sameCompany(companyId) {
+      return signedIn() && userDoc().companyId == companyId;
+    }
+
+    function canSeeProject(companyId, projectId) {
+      return sameCompany(companyId) && (
+        userDoc().role != 'customer'
+        || projectId in userDoc().get('projectIds', [])
+      );
+    }
+
+    match /companies/{companyId}/projects/{projectId}/documents/{allPaths=**} {
+      allow read: if canSeeProject(companyId, projectId);
+      allow write: if sameCompany(companyId) && userDoc().role in ['admin', 'accounts_manager'];
+    }
+
+    match /companies/{companyId}/projects/{projectId}/customer-photos/{allPaths=**} {
+      allow read: if canSeeProject(companyId, projectId);
+      allow write: if canSeeProject(companyId, projectId)
+        && userDoc().role in ['admin', 'accounts_manager', 'customer'];
     }
 
     match /companies/{companyId}/{allPaths=**} {
-      allow read, write: if signedIn() && callerCompanyId() == companyId;
+      allow read, write: if sameCompany(companyId) && userDoc().role != 'customer';
     }
   }
 }

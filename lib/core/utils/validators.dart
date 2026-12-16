@@ -12,11 +12,18 @@ String? validatePersonName(String? value) {
   return null;
 }
 
+final _emailPattern = RegExp(
+  r'^[A-Za-z0-9](?:[A-Za-z0-9._%+-]{0,62}[A-Za-z0-9])?@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$',
+);
+
 String? validateEmail(String? value) {
   final text = value?.trim() ?? '';
   if (text.isEmpty) return 'Enter an email address.';
-  final email = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
-  if (!email.hasMatch(text)) return 'Enter a valid email address.';
+  if (text.length > 254 || text.contains('..') || !_emailPattern.hasMatch(text)) {
+    return 'Enter a valid email address.';
+  }
+  final tld = text.split('.').last;
+  if (!RegExp(r'^[A-Za-z]{2,24}$').hasMatch(tld)) return 'Enter a valid email address.';
   return null;
 }
 

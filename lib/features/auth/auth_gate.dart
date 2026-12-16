@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/session/session_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/builza_mark.dart';
+import '../customers/customer_shell.dart';
 import '../shell/main_shell.dart';
 import 'auth_flow.dart';
 import 'incomplete_account_screen.dart';
@@ -27,6 +28,7 @@ class AuthGate extends StatelessWidget {
           case SessionStatus.error:
             return _SessionError(session: session);
           case SessionStatus.authenticated:
+            if (session.user?.isCustomer ?? false) return const CustomerShell();
             return const MainShell();
         }
       },

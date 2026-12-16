@@ -4,25 +4,51 @@ import '../../core/session/session_scope.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/auth_errors.dart';
 import '../../core/utils/money.dart';
+import '../../core/utils/project_id.dart';
 import '../../data/demo/sample_projects.dart';
 import '../../data/models/cashbook_entry.dart';
 import '../../data/models/due.dart';
+import '../../data/models/project_work_item.dart';
+import '../customers/invite_customer_card.dart';
+import '../customers/site_photos_section.dart';
 import '../dues/add_due_sheet.dart';
 import '../transactions/add_entry_sheet.dart';
 import '../transactions/cashbook_entry_tile.dart';
+import 'add_project_sheet.dart';
+import 'next_visit_card.dart';
+import 'project_documents_section.dart';
+import 'project_work_items_card.dart';
+import 'work_item_deadline.dart';
 
 class ProjectDetailScreen extends StatelessWidget {
   const ProjectDetailScreen({super.key, required this.project});
 
   final SampleProject project;
 
+  SampleProject _shown(List<SampleProject> projects) {
+    for (final item in projects) {
+      if (item.id == project.id) return item;
+    }
+    return project;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final session = SessionScope.maybeOf(context);
-    return Scaffold(
+    return ValueListenableBuilder<List<SampleProject>>(
+      valueListenable: activeProjects,
+      builder: (context, projects, _) {
+        final project = _shown(projects);
+        final session = SessionScope.maybeOf(context);
+        return Scaffold(
       appBar: AppBar(
         title: const Text('Project details'),
         actions: [
+          if (session?.user?.canManageProjects ?? false)
+            IconButton(
+              tooltip: 'Edit project',
+              onPressed: () => showEditProjectSheet(context, project),
+              icon: const Icon(Icons.edit_outlined),
+            ),
           IconButton(
             tooltip: 'Delete project',
             onPressed: () async {
@@ -43,12 +69,17 @@ class ProjectDetailScreen extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
           Text(project.name, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: AppColors.ink)),
+          const SizedBox(height: 4),
+          Text(displayProjectId(project.id), style: const TextStyle(color: AppColors.blue, fontWeight: FontWeight.w800, fontSize: 16, letterSpacing: 0.4)),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
-              Chip(label: Text(project.status), visualDensity: VisualDensity.compact),
+              ConstructionStatusBar(
+                status: displayedConstructionStatus(project.status, project.workItems),
+                workItems: project.workItems,
+              ),
               Chip(
                 avatar: const Icon(Icons.place_outlined, size: 16),
                 label: Text(project.location),
@@ -58,6 +89,8 @@ class ProjectDetailScreen extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text('Started ${project.startedOn}', style: const TextStyle(color: AppColors.muted)),
+          const SizedBox(height: 12),
+          NextVisitCard(project: project),
           const SizedBox(height: 16),
           Card(
             child: Padding(
@@ -76,6 +109,18 @@ class ProjectDetailScreen extends StatelessWidget {
               ),
             ),
           ),
+          const SizedBox(height: 12),
+          if (project.workItems.isNotEmpty || (session?.user?.canManageProjects ?? false)) ...[
+            ProjectWorkItemsCard(project: project),
+            const SizedBox(height: 12),
+          ],
+          ProjectDocumentsSection(project: project),
+          const SizedBox(height: 12),
+          if (session?.user?.canManageProjects ?? false) ...[
+            InviteCustomerCard(project: project),
+            const SizedBox(height: 12),
+          ],
+          SitePhotosSection(projectId: project.id, canAdd: session?.user?.canManageProjects ?? false),
           const SizedBox(height: 12),
           Card(
             child: Padding(
@@ -154,6 +199,8 @@ class ProjectDetailScreen extends StatelessWidget {
       );
         },
       ),
+        );
+      },
     );
   }
 }

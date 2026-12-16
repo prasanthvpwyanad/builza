@@ -1,5 +1,8 @@
 import 'package:flutter/foundation.dart';
 
+import '../models/project_document.dart';
+import '../models/project_work_item.dart';
+
 class SampleProjectEntry {
   const SampleProjectEntry({
     required this.title,
@@ -43,7 +46,10 @@ class SampleProject {
     required this.received,
     required this.paid,
     required this.balance,
-    required this.notes,
+    required     this.notes,
+    this.nextVisit,
+    this.workItems = const [],
+    this.documents = const [],
     required this.entries,
     required this.dues,
   });
@@ -60,6 +66,9 @@ class SampleProject {
   final String paid;
   final String balance;
   final String notes;
+  final DateTime? nextVisit;
+  final List<ProjectWorkItem> workItems;
+  final List<ProjectDocument> documents;
   final List<SampleProjectEntry> entries;
   final List<SampleProjectDue> dues;
 
@@ -76,7 +85,76 @@ class SampleProject {
       'paid': paid,
       'balance': balance,
       'notes': notes,
+      if (nextVisit != null) 'nextVisit': formatIsoDate(nextVisit!),
+      'workItems': [for (final item in workItems) item.toMap()],
+      'documents': [for (final document in documents) document.toMap()],
     };
+  }
+
+  SampleProject withWorkItems(List<ProjectWorkItem> workItems) {
+    return SampleProject(
+      id: id,
+      name: name,
+      client: client,
+      clientPhone: clientPhone,
+      location: location,
+      status: statusForCompletedWork(status, workItems),
+      startedOn: startedOn,
+      agreement: agreement,
+      received: received,
+      paid: paid,
+      balance: balance,
+      notes: notes,
+      nextVisit: nextVisit,
+      workItems: workItems,
+      documents: documents,
+      entries: entries,
+      dues: dues,
+    );
+  }
+
+  SampleProject withNextVisit(DateTime? nextVisit) {
+    return SampleProject(
+      id: id,
+      name: name,
+      client: client,
+      clientPhone: clientPhone,
+      location: location,
+      status: status,
+      startedOn: startedOn,
+      agreement: agreement,
+      received: received,
+      paid: paid,
+      balance: balance,
+      notes: notes,
+      nextVisit: nextVisit,
+      workItems: workItems,
+      documents: documents,
+      entries: entries,
+      dues: dues,
+    );
+  }
+
+  SampleProject withDocuments(List<ProjectDocument> documents) {
+    return SampleProject(
+      id: id,
+      name: name,
+      client: client,
+      clientPhone: clientPhone,
+      location: location,
+      status: status,
+      startedOn: startedOn,
+      agreement: agreement,
+      received: received,
+      paid: paid,
+      balance: balance,
+      notes: notes,
+      nextVisit: nextVisit,
+      workItems: workItems,
+      documents: documents,
+      entries: entries,
+      dues: dues,
+    );
   }
 
   factory SampleProject.fromMap(String id, Map<String, dynamic> data) {
@@ -93,13 +171,16 @@ class SampleProject {
       paid: data['paid'] as String? ?? '₹ 0',
       balance: data['balance'] as String? ?? '₹ 0',
       notes: data['notes'] as String? ?? '',
+      nextVisit: readIsoDate(data['nextVisit']),
+      workItems: ProjectWorkItem.listFrom(data['workItems']),
+      documents: ProjectDocument.listFrom(data['documents']),
       entries: const [],
       dues: const [],
     );
   }
 }
 
-final activeProjects = ValueNotifier<List<SampleProject>>(List<SampleProject>.of(sampleProjects));
+final activeProjects = ValueNotifier<List<SampleProject>>(<SampleProject>[]);
 
 void deleteProject(String id) {
   activeProjects.value = [
@@ -110,6 +191,13 @@ void deleteProject(String id) {
 
 void addProject(SampleProject project) {
   activeProjects.value = [...activeProjects.value, project];
+}
+
+void replaceProject(SampleProject project) {
+  activeProjects.value = [
+    for (final item in activeProjects.value)
+      if (item.id == project.id) project else item,
+  ];
 }
 
 const sampleProjects = [

@@ -3,10 +3,13 @@ import '../../core/session/session_scope.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/company_logo.dart';
 import '../../core/utils/money.dart';
+import '../../core/utils/project_id.dart';
 import '../../data/demo/sample_projects.dart';
 import '../../data/models/cashbook_entry.dart';
 import '../../data/models/due.dart';
+import '../../data/models/project_work_item.dart';
 import '../projects/project_detail_screen.dart';
+import '../projects/work_item_deadline.dart';
 import '../transactions/add_entry_sheet.dart';
 import '../transactions/cashbook_entry_tile.dart';
 
@@ -83,19 +86,56 @@ class DashboardScreen extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 22),
-            const Text('Project snapshot', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 10),
             ValueListenableBuilder<List<SampleProject>>(
               valueListenable: activeProjects,
-              builder: (context, projects, _) => Column(
-                children: [
+              builder: (context, projects, _) {
+                final today = DateTime.now();
+                final alerts = [
                   for (final project in projects)
-                    _ProjectTile(
-                      project: project,
-                      balance: projectCashBalance(project, entries),
-                    ),
-                ],
-              ),
+                    if (project.nextVisit != null && visitNeedsAlert(project.nextVisit, today)) project,
+                ]..sort((a, b) {
+                    final byUrgency = workItemUrgency(a.nextVisit, today).compareTo(workItemUrgency(b.nextVisit, today));
+                    if (byUrgency != 0) return byUrgency;
+                    return a.nextVisit!.compareTo(b.nextVisit!);
+                  });
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (alerts.isNotEmpty) ...[
+                      const Text('Visit alerts', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 10),
+                      Card(
+                        color: const Color(0xFFFFF6F0),
+                        child: Column(
+                          children: [
+                            for (final project in alerts)
+                              ListTile(
+                                onTap: () => openProjectDetails(context, project),
+                                leading: Icon(
+                                  Icons.notification_important_outlined,
+                                  color: workItemTiming(project.nextVisit, today) == WorkItemTiming.overdue
+                                      ? AppColors.red
+                                      : const Color(0xFFC47B12),
+                                ),
+                                title: Text(project.name, style: const TextStyle(fontWeight: FontWeight.w800)),
+                                subtitle: Text(visitAlertLabel(project.nextVisit!, today)),
+                                trailing: const Icon(Icons.chevron_right, color: AppColors.muted),
+                              ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 22),
+                    ],
+                    const Text('Project snapshot', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 10),
+                    for (final project in projects)
+                      _ProjectTile(
+                        project: project,
+                        balance: projectCashBalance(project, entries),
+                      ),
+                  ],
+                );
+              },
             ),
             const SizedBox(height: 18),
             const Text('Recent activity', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
@@ -162,23 +202,47 @@ class _ProjectTile extends StatelessWidget {
   final int balance;
 
   @override
-  Widget build(BuildContext context) => Card(
-    child: ListTile(
-      onTap: () => openProjectDetails(context, project),
-      leading: const CircleAvatar(backgroundColor: Color(0xFFE7F2FF), child: Icon(Icons.apartment, color: AppColors.blue)),
-      title: Text(project.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-      subtitle: Text('Client: ${project.client}'),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            formatInr(balance),
-            style: TextStyle(fontWeight: FontWeight.w800, color: balance >= 0 ? AppColors.green : AppColors.red),
+  Widget build(BuildContext context) {
+    return Card(
+      child: InkWell(
+        onTap: () => openProjectDetails(context, project),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 8, 12),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  const CircleAvatar(
+                    backgroundColor: Color(0xFFE7F2FF),
+                    child: Icon(Icons.apartment, color: AppColors.blue),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(project.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                        Text(displayProjectId(project.id), style: const TextStyle(color: AppColors.blue, fontWeight: FontWeight.w800, fontSize: 12, letterSpacing: 0.3)),
+                        Text('Client: ${project.client}', style: const TextStyle(color: AppColors.muted, fontSize: 12)),
+                      ],
+                    ),
+                  ),
+                  Text(
+                    formatInr(balance),
+                    style: TextStyle(fontWeight: FontWeight.w800, color: balance >= 0 ? AppColors.green : AppColors.red),
+                  ),
+                  const Icon(Icons.chevron_right, color: AppColors.muted),
+                ],
+              ),
+              ProjectTileNextVisit(nextVisit: project.nextVisit),
+              ProjectTileWorkStatus(
+                status: displayedConstructionStatus(project.status, project.workItems),
+                workItems: project.workItems,
+              ),
+            ],
           ),
-          const SizedBox(width: 4),
-          const Icon(Icons.chevron_right, color: AppColors.muted),
-        ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

@@ -7,6 +7,7 @@ class AppColors {
   static const background = Color(0xFFF5F8FC);
   static const ink = Color(0xFF172B43);
   static const muted = Color(0xFF718096);
+  static const placeholder = Color(0xFFB7C0CC);
   static const green = Color(0xFF159B72);
   static const red = Color(0xFFD94B55);
 }
@@ -50,6 +51,18 @@ class AppTheme {
           borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: Color(0xFFDCE5EF)),
         ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.red),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.red, width: 1.4),
+        ),
+        errorStyle: const TextStyle(color: AppColors.red),
+        hintStyle: const TextStyle(color: AppColors.placeholder),
+        labelStyle: const TextStyle(color: AppColors.placeholder),
+        floatingLabelStyle: const TextStyle(color: AppColors.muted),
       ),
     );
   }

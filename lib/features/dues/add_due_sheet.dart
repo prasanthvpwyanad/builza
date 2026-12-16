@@ -161,7 +161,7 @@ class _AddDueSheetState extends State<AddDueSheet> {
                   key: ValueKey(projects.map((project) => project.id).join('|')),
                   initialValue: projects.any((project) => project.id == _projectId) ? _projectId : null,
                   decoration: const InputDecoration(labelText: 'Project'),
-                  hint: const Text('Select project'),
+                  hint: const Text('Select project', style: TextStyle(color: AppColors.placeholder)),
                   items: projects
                       .map((project) => DropdownMenuItem(value: project.id, child: Text(project.name)))
                       .toList(),

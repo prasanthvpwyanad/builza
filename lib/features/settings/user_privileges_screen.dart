@@ -96,7 +96,7 @@ class _UserPrivilegesScreenState extends State<UserPrivilegesScreen> {
                 if (snapshot.hasError) {
                   return Text('Could not load users. ${snapshot.error}', style: const TextStyle(color: AppColors.red));
                 }
-                final people = snapshot.data ?? const <AppUser>[];
+                final people = (snapshot.data ?? const <AppUser>[]).where((person) => !person.isCustomer).toList();
                 if (people.isEmpty) {
                   return const Text('No users yet.', style: TextStyle(color: AppColors.muted));
                 }
@@ -245,8 +245,12 @@ class _AddUserSheetState extends State<_AddUserSheet> {
                 controller: _email,
                 enabled: !_saving,
                 keyboardType: TextInputType.emailAddress,
+                autovalidateMode: AutovalidateMode.onUserInteraction,
                 validator: validateEmail,
-                decoration: const InputDecoration(labelText: 'Email'),
+                decoration: const InputDecoration(
+                  labelText: 'Email',
+                  hintText: 'yourname@example.com',
+                ),
               ),
               const SizedBox(height: 12),
               PasswordField(

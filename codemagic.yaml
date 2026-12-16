@@ -89,10 +89,15 @@ workflows:
       - name: Build signed iOS app
         script: |
           flutter build ipa --release \
+            --build-number=$PROJECT_BUILD_NUMBER \
             --export-options-plist=/Users/builder/export_options.plist
     artifacts:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
 
   ios-simulator-workflow:
     name: BUILZA iOS Simulator Build

@@ -10,7 +10,11 @@ void main() {
     expect(validateCompanyName(''), isNotNull);
     expect(validateCompanyName('DRUVA'), isNull);
     expect(validateEmail('not-an-email'), isNotNull);
+    expect(validateEmail('a@b.c'), isNotNull);
+    expect(validateEmail('name@gmail'), isNotNull);
+    expect(validateEmail('name..user@gmail.com'), isNotNull);
     expect(validateEmail('admin@druva.test'), isNull);
+    expect(validateEmail('yourname@example.com'), isNull);
     expect(validateOptionalEmail(''), isNull);
     expect(validatePassword('secret'), isNotNull);
     expect(validatePassword('secret12'), isNull);

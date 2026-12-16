@@ -8,6 +8,7 @@ class AppUser {
     required this.displayName,
     required this.role,
     required this.adminSlot,
+    this.projectIds = const [],
     this.createdAt,
   });
 
@@ -17,6 +18,7 @@ class AppUser {
   final String displayName;
   final String role;
   final int adminSlot;
+  final List<String> projectIds;
   final DateTime? createdAt;
 
   bool get isAdmin => role == UserPrivileges.admin;
@@ -28,6 +30,8 @@ class AppUser {
   bool get canManageProjects => isAdmin || isAccountsManager;
 
   bool get canManageUsers => isAdmin;
+
+  bool get isCustomer => role == UserPrivileges.customer;
 
   String get roleLabel => UserPrivileges.label(role);
 
@@ -44,6 +48,10 @@ class AppUser {
       displayName: data['displayName'] as String? ?? '',
       role: data['role'] as String? ?? 'admin',
       adminSlot: (data['adminSlot'] as num?)?.toInt() ?? 1,
+      projectIds: [
+        for (final id in (data['projectIds'] as List?) ?? const [])
+          if (id is String && id.trim().isNotEmpty) id.trim(),
+      ],
       createdAt: _readDate(data['createdAt']),
     );
   }
@@ -55,6 +63,7 @@ class UserPrivileges {
   static const admin = 'admin';
   static const accountsManager = 'accounts_manager';
   static const member = 'member';
+  static const customer = 'customer';
 
   static const values = [member, accountsManager, admin];
 
@@ -66,6 +75,8 @@ class UserPrivileges {
         return 'Admin';
       case accountsManager:
         return 'Accounts manager';
+      case customer:
+        return 'Customer';
       default:
         return 'User';
     }

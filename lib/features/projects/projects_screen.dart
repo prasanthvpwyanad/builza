@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import '../../core/session/session_scope.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/money.dart';
+import '../../core/utils/project_id.dart';
 import '../../data/demo/sample_projects.dart';
 import '../../data/models/cashbook_entry.dart';
+import '../../data/models/project_work_item.dart';
 import 'add_project_sheet.dart';
 import 'project_detail_screen.dart';
+import 'work_item_deadline.dart';
 
 class ProjectsScreen extends StatelessWidget {
   const ProjectsScreen({super.key});
@@ -82,6 +85,12 @@ class _ProjectCard extends StatelessWidget {
                   const Icon(Icons.apartment_rounded, color: AppColors.blue),
                   const SizedBox(width: 8),
                   Expanded(child: Text(project.name, style: const TextStyle(fontWeight: FontWeight.w800))),
+                  if (SessionScope.maybeOf(context)?.user?.canManageProjects ?? false)
+                    IconButton(
+                      tooltip: 'Edit project',
+                      onPressed: () => showEditProjectSheet(context, project),
+                      icon: const Icon(Icons.edit_outlined),
+                    ),
                   IconButton(
                     tooltip: 'Delete project',
                     onPressed: () => confirmDeleteProject(context, project),
@@ -89,6 +98,8 @@ class _ProjectCard extends StatelessWidget {
                   ),
                 ],
               ),
+              const SizedBox(height: 4),
+              Text(displayProjectId(project.id), style: const TextStyle(color: AppColors.blue, fontWeight: FontWeight.w800, letterSpacing: 0.4)),
               const SizedBox(height: 8),
               Text('Client: ${project.client}  •  ${project.location}', style: const TextStyle(color: AppColors.muted)),
               const Divider(height: 22),
@@ -109,10 +120,17 @@ class _ProjectCard extends StatelessWidget {
                   style: const TextStyle(color: AppColors.muted, fontSize: 13),
                 ),
               ],
-              const SizedBox(height: 8),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Chip(label: Text(project.status), visualDensity: VisualDensity.compact),
+              if (project.documents.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(
+                  project.documents.length == 1 ? '1 document' : '${project.documents.length} documents',
+                  style: const TextStyle(color: AppColors.muted, fontSize: 13),
+                ),
+              ],
+              ProjectTileNextVisit(nextVisit: project.nextVisit),
+              ProjectTileWorkStatus(
+                status: displayedConstructionStatus(project.status, project.workItems),
+                workItems: project.workItems,
               ),
             ],
           ),

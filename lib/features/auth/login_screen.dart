@@ -13,11 +13,13 @@ class LoginScreen extends StatefulWidget {
     super.key,
     this.session,
     required this.onRegister,
+    required this.onJoinCustomer,
     this.onPreviewSignedIn,
   });
 
   final SessionController? session;
   final VoidCallback onRegister;
+  final VoidCallback onJoinCustomer;
   final VoidCallback? onPreviewSignedIn;
 
   @override
@@ -85,7 +87,7 @@ class _LoginScreenState extends State<LoginScreen> {
               const BuilzaLogo(height: 64),
               const SizedBox(height: 28),
               const Text(
-                'Welcome back',
+                'Sign in',
                 style: TextStyle(
                   fontSize: 32,
                   fontWeight: FontWeight.w800,
@@ -95,7 +97,7 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               const SizedBox(height: 8),
               const Text(
-                'Sign in to your account',
+                'Use your company email and password.',
                 style: TextStyle(color: AppColors.muted, fontSize: 16),
               ),
               const SizedBox(height: 28),
@@ -104,9 +106,11 @@ class _LoginScreenState extends State<LoginScreen> {
                 keyboardType: TextInputType.emailAddress,
                 autofillHints: const [AutofillHints.email],
                 textInputAction: TextInputAction.next,
+                autovalidateMode: AutovalidateMode.onUserInteraction,
                 validator: validateEmail,
                 decoration: const InputDecoration(
-                  labelText: 'Email address',
+                  labelText: 'Email',
+                  hintText: 'yourname@example.com',
                   prefixIcon: Icon(Icons.mail_outline_rounded),
                 ),
               ),
@@ -173,9 +177,15 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 4),
+              Center(
+                child: TextButton(
+                  onPressed: busy ? null : widget.onJoinCustomer,
+                  child: const Text('Join as a customer'),
+                ),
+              ),
               const Text(
-                'New company? Use Register a company. An administrator adds other users from User privileges.',
+                'New company? Use Register a company. Customers join once with a referral code, then sign in with their email.',
                 style: TextStyle(color: AppColors.muted, fontSize: 13, height: 1.35),
               ),
             ],

@@ -247,6 +247,13 @@ class AuthRepository {
     return AppUser.fromMap(uid, snap.data()!);
   }
 
+  Stream<AppUser?> watchProfile(String uid) {
+    return TenantPaths.user(_db, uid).snapshots().map((snap) {
+      if (!snap.exists || snap.data() == null) return null;
+      return AppUser.fromMap(uid, snap.data()!);
+    });
+  }
+
   Future<Company?> loadCompany(String companyId) async {
     final snap = await TenantPaths.company(_db, companyId).get();
     if (!snap.exists || snap.data() == null) return null;

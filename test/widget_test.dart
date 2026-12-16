@@ -7,8 +7,9 @@ void main() {
     await tester.pumpWidget(const BuilzaApp(firebaseReady: false));
 
     expect(find.bySemanticsLabel('BUILZA'), findsWidgets);
-    expect(find.text('Welcome back'), findsOneWidget);
-    expect(find.text('Email address'), findsOneWidget);
+    expect(find.text('Sign in'), findsWidgets);
+    expect(find.text('Use your company email and password.'), findsOneWidget);
+    expect(find.text('yourname@example.com'), findsOneWidget);
     expect(find.text('Forgot password?'), findsOneWidget);
     expect(find.text('Register a company'), findsOneWidget);
     expect(find.text('Connect Firebase'), findsNothing);
