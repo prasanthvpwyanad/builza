@@ -33,7 +33,7 @@ class WorkDeadlineStatusText extends StatelessWidget {
     final timing = workItemTiming(deadline, DateTime.now());
     return Text(
       workItemTimingLabel(timing),
-      style: TextStyle(color: workItemTimingColor(timing), fontWeight: FontWeight.w800, fontSize: 12),
+      style: TextStyle(color: workItemTimingColor(timing), fontWeight: FontWeight.w400, fontSize: 12),
     );
   }
 }
@@ -62,14 +62,17 @@ class ProjectTileNextVisit extends StatelessWidget {
     if (visit == null) return const SizedBox.shrink();
     final alert = visitNeedsAlert(visit, DateTime.now());
     return Padding(
-      padding: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.only(top: 2),
       child: Row(
         children: [
-          const Text('Next visit', style: TextStyle(color: AppColors.muted, fontSize: 12, fontWeight: FontWeight.w600)),
-          const Spacer(),
-          Text(
-            DateFormat('d MMM yyyy').format(visit),
-            style: TextStyle(color: alert ? AppColors.red : AppColors.ink, fontWeight: FontWeight.w800, fontSize: 12),
+          const Text('Next visit', style: TextStyle(color: AppColors.muted, fontSize: 12, fontWeight: FontWeight.w400)),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              DateFormat('d MMM yyyy').format(visit),
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: alert ? AppColors.red : AppColors.ink, fontWeight: FontWeight.w400, fontSize: 12),
+            ),
           ),
         ],
       ),
@@ -77,42 +80,80 @@ class ProjectTileNextVisit extends StatelessWidget {
   }
 }
 
-class ProjectTileWorkStatus extends StatelessWidget {
-  const ProjectTileWorkStatus({super.key, required this.status, required this.workItems});
+class WorkProgressDots extends StatelessWidget {
+  const WorkProgressDots({super.key, required this.status, required this.workItems, this.showNames = true});
 
   final String status;
   final List<ProjectWorkItem> workItems;
+  final bool showNames;
 
   @override
   Widget build(BuildContext context) {
     final circles = workItems.isEmpty ? [workCircleForStatus(status)] : constructionCircles(workItems);
-    return Padding(
-      padding: const EdgeInsets.only(top: 10),
-      child: Row(
-        children: [
-          for (var index = 0; index < circles.length; index++)
-            Expanded(
-              child: Column(
-                children: [
-                  Container(
-                    width: 10,
-                    height: 10,
-                    decoration: BoxDecoration(color: workCircleColor(circles[index]), shape: BoxShape.circle),
+    return Column(
+      children: [
+        _ProgressDotLine(circles: circles),
+        if (showNames && workItems.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              for (final item in workItems)
+                Expanded(
+                  child: Text(
+                    shortWorkItemName(item.name),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: AppColors.muted, fontWeight: FontWeight.w400, fontSize: 11),
                   ),
-                  if (index < workItems.length) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      shortWorkItemName(workItems[index].name),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: workCircleColor(circles[index]), fontWeight: FontWeight.w700, fontSize: 11),
+                ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _ProgressDotLine extends StatelessWidget {
+  const _ProgressDotLine({required this.circles});
+
+  final List<WorkCircle> circles;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 10,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final slot = circles.isEmpty ? 0.0 : constraints.maxWidth / circles.length;
+          final inset = circles.length < 2 ? 0.0 : slot / 2;
+          return Stack(
+            alignment: Alignment.center,
+            children: [
+              if (circles.length > 1)
+                Positioned(
+                  left: inset,
+                  right: inset,
+                  child: const ColoredBox(color: AppColors.line, child: SizedBox(height: 1)),
+                ),
+              Row(
+                children: [
+                  for (final circle in circles)
+                    Expanded(
+                      child: Center(
+                        child: Container(
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(color: workCircleColor(circle), shape: BoxShape.circle),
+                        ),
+                      ),
                     ),
-                  ],
                 ],
               ),
-            ),
-        ],
+            ],
+          );
+        },
       ),
     );
   }
@@ -140,6 +181,21 @@ Color workCircleColor(WorkCircle circle) {
   }
 }
 
+class ProjectTileWorkStatus extends StatelessWidget {
+  const ProjectTileWorkStatus({super.key, required this.status, required this.workItems});
+
+  final String status;
+  final List<ProjectWorkItem> workItems;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: WorkProgressDots(status: status, workItems: workItems),
+    );
+  }
+}
+
 class ConstructionStatusBar extends StatelessWidget {
   const ConstructionStatusBar({super.key, required this.status, required this.workItems});
 
@@ -148,27 +204,18 @@ class ConstructionStatusBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final circles = workItems.isEmpty ? [_circleForStatus(status)] : constructionCircles(workItems);
-    return Wrap(
-      spacing: 5,
-      runSpacing: 6,
-      crossAxisAlignment: WrapCrossAlignment.center,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (final circle in circles)
-          Container(
-            width: 10,
-            height: 10,
-            decoration: BoxDecoration(color: workCircleColor(circle), shape: BoxShape.circle),
-          ),
+        WorkProgressDots(status: status, workItems: workItems, showNames: false),
+        const SizedBox(height: 6),
         Text(
           status,
-          style: TextStyle(color: constructionStatusColor(status), fontWeight: FontWeight.w700, fontSize: 12),
+          style: TextStyle(color: constructionStatusColor(status), fontWeight: FontWeight.w400, fontSize: 12),
         ),
       ],
     );
   }
-
-  WorkCircle _circleForStatus(String status) => workCircleForStatus(status);
 }
 
 Color workItemTimingColor(WorkItemTiming timing) {

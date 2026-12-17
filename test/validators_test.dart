@@ -70,4 +70,95 @@ void main() {
     expect(split.balance, 7500);
     expect(paidByCategory(entries)['Material'], 2500);
   });
+
+  test('labourer report groups labour names and skips other categories', () {
+    final entries = [
+      CashbookEntry(
+        id: '1',
+        type: 'paid',
+        amount: 800,
+        projectId: 'a',
+        projectName: 'Villa',
+        category: 'Labour',
+        paymentMode: 'Cash',
+        description: 'Wages',
+        createdBy: 'u',
+        createdByName: 'Admin',
+        labourerName: 'Raju',
+        createdAt: DateTime(2026, 12, 2),
+      ),
+      CashbookEntry(
+        id: '2',
+        type: 'paid',
+        amount: 500,
+        projectId: 'a',
+        projectName: 'Villa',
+        category: 'Material',
+        paymentMode: 'Cash',
+        description: 'Cement',
+        createdBy: 'u',
+        createdByName: 'Admin',
+        labourerName: 'Ignored',
+      ),
+      CashbookEntry(
+        id: '3',
+        type: 'paid',
+        amount: 400,
+        projectId: 'b',
+        projectName: 'Shop',
+        category: 'Labour',
+        paymentMode: 'Cash',
+        description: 'Wages',
+        createdBy: 'u',
+        createdByName: 'Admin',
+        labourerName: 'raju',
+        createdAt: DateTime(2026, 12, 3),
+      ),
+      CashbookEntry(
+        id: '4',
+        type: 'paid',
+        amount: 2000,
+        projectId: 'a',
+        projectName: 'Villa',
+        category: 'Labour',
+        paymentMode: 'UPI',
+        description: 'Mason',
+        createdBy: 'u',
+        createdByName: 'Admin',
+        labourerName: 'Suresh',
+      ),
+      CashbookEntry(
+        id: '5',
+        type: 'paid',
+        amount: 100,
+        projectId: 'a',
+        projectName: 'Villa',
+        category: 'Labour',
+        paymentMode: 'Cash',
+        description: 'Old entry',
+        createdBy: 'u',
+        createdByName: 'Admin',
+      ),
+      CashbookEntry(
+        id: '6',
+        type: 'received',
+        amount: 5000,
+        projectId: 'a',
+        projectName: 'Villa',
+        category: 'Labour',
+        paymentMode: 'Cash',
+        description: 'Coolie',
+        createdBy: 'u',
+        createdByName: 'Admin',
+      ),
+    ];
+
+    final rows = totalsByLabourer(entries);
+    expect(rows.map((row) => row.name), ['Suresh', 'Raju', 'No name']);
+    expect(rows.fold<int>(0, (sum, row) => sum + row.split.paid), 3300);
+    expect(rows.fold<int>(0, (sum, row) => sum + row.split.received), 0);
+    expect(rows[1].split.paid, 1200);
+    expect(rows[1].entries.map((entry) => entry.id), ['3', '1']);
+    expect(rows.every((row) => row.entries.every((entry) => entry.category == 'Labour')), isTrue);
+  });
 }

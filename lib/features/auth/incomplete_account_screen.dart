@@ -81,7 +81,7 @@ class _IncompleteAccountScreenState extends State<IncompleteAccountScreen> {
             const SizedBox(height: 20),
             const Text(
               'Finish linking this account',
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: AppColors.navy),
+              style: TextStyle(fontSize: 24, fontWeight: FontWeight.w400, letterSpacing: 0.15, color: AppColors.navy),
             ),
             const SizedBox(height: 10),
             Text(
@@ -100,7 +100,7 @@ class _IncompleteAccountScreenState extends State<IncompleteAccountScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Create a company', style: TextStyle(fontWeight: FontWeight.w800)),
+                  const Text('Create a company', style: AppType.card),
                   const SizedBox(height: 8),
                   TextFormField(
                     controller: _companyName,

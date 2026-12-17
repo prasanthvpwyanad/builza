@@ -10,6 +10,65 @@ class AppColors {
   static const placeholder = Color(0xFFB7C0CC);
   static const green = Color(0xFF159B72);
   static const red = Color(0xFFD94B55);
+  static const line = Color(0xFFC5CED8);
+  static const lineTrack = Color(0xFFE7EDF3);
+}
+
+class AppType {
+  static const projectTitle = TextStyle(
+    fontWeight: FontWeight.w400,
+    letterSpacing: 0.15,
+    height: 1.25,
+    color: AppColors.ink,
+  );
+
+  static const page = TextStyle(
+    fontWeight: FontWeight.w400,
+    letterSpacing: 0.15,
+    height: 1.2,
+    color: AppColors.ink,
+    fontSize: 24,
+  );
+
+  static const section = TextStyle(
+    fontWeight: FontWeight.w400,
+    letterSpacing: 0.15,
+    height: 1.25,
+    color: AppColors.ink,
+    fontSize: 18,
+  );
+
+  static const sectionEmphasis = TextStyle(
+    fontWeight: FontWeight.w600,
+    letterSpacing: 0.15,
+    height: 1.25,
+    color: AppColors.ink,
+    fontSize: 18,
+  );
+
+  static const card = TextStyle(
+    fontWeight: FontWeight.w400,
+    letterSpacing: 0.15,
+    height: 1.25,
+    color: AppColors.ink,
+    fontSize: 16,
+  );
+
+  static const list = TextStyle(
+    fontWeight: FontWeight.w400,
+    letterSpacing: 0.1,
+    height: 1.25,
+    color: AppColors.ink,
+    fontSize: 16,
+  );
+
+  static const sheet = TextStyle(
+    fontWeight: FontWeight.w400,
+    letterSpacing: 0.15,
+    height: 1.2,
+    color: AppColors.ink,
+    fontSize: 21,
+  );
 }
 
 class AppTheme {
@@ -26,11 +85,31 @@ class AppTheme {
       colorScheme: scheme,
       scaffoldBackgroundColor: AppColors.background,
       fontFamily: 'Roboto',
+      textTheme: const TextTheme(
+        headlineLarge: AppType.page,
+        headlineMedium: AppType.page,
+        headlineSmall: AppType.section,
+        titleLarge: AppType.section,
+        titleMedium: AppType.card,
+        titleSmall: AppType.list,
+      ),
       appBarTheme: const AppBarTheme(
         backgroundColor: AppColors.background,
         foregroundColor: AppColors.ink,
         elevation: 0,
         centerTitle: false,
+        titleTextStyle: AppType.section,
+      ),
+      listTileTheme: const ListTileThemeData(
+        titleTextStyle: AppType.list,
+      ),
+      dialogTheme: const DialogThemeData(
+        titleTextStyle: AppType.section,
+      ),
+      navigationBarTheme: const NavigationBarThemeData(
+        labelTextStyle: WidgetStatePropertyAll(
+          TextStyle(fontSize: 12, fontWeight: FontWeight.w400, letterSpacing: 0.1),
+        ),
       ),
       cardTheme: CardThemeData(
         color: Colors.white,

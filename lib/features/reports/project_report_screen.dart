@@ -29,7 +29,7 @@ class ProjectReportScreen extends StatelessWidget {
             children: [
               TotalsHeader(split: overall, caption: 'ALL PROJECTS'),
               const SizedBox(height: 18),
-              const Text('By project', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              const Text('By project', style: AppType.section),
               const SizedBox(height: 8),
               if (entries.isEmpty)
                 Text(

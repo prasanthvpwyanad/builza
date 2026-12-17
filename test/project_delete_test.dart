@@ -6,6 +6,7 @@ import 'package:builza/data/models/project_work_item.dart';
 import 'package:builza/features/customers/customer_project_screen.dart';
 import 'package:builza/features/projects/file_view_screen.dart';
 import 'package:builza/features/dashboard/dashboard_screen.dart';
+import 'package:builza/features/shell/main_shell.dart';
 import 'package:builza/features/projects/add_project_sheet.dart';
 import 'package:builza/features/projects/project_work_items_card.dart';
 import 'package:builza/features/projects/project_detail_screen.dart';
@@ -177,6 +178,53 @@ void main() {
     expect(cashbookEntriesForProject(other, [linked, namedOnly]), 0);
     expect(projectCashBalance(other, [linked, namedOnly]), 0);
     expect(cashbookEntriesForProject(project, const []), 0);
+  });
+
+  test('a labourer name is kept and offered again without duplicates', () {
+    final entries = [
+      CashbookEntry(
+        id: '1',
+        type: 'paid',
+        amount: 800,
+        projectId: 'a',
+        projectName: 'A',
+        category: 'Labour',
+        paymentMode: 'Cash',
+        description: 'Wages',
+        createdBy: 'u',
+        createdByName: 'Admin',
+        labourerName: 'Raju',
+      ),
+      CashbookEntry(
+        id: '2',
+        type: 'paid',
+        amount: 500,
+        projectId: 'a',
+        projectName: 'A',
+        category: 'Material',
+        paymentMode: 'Cash',
+        description: 'Cement',
+        createdBy: 'u',
+        createdByName: 'Admin',
+        labourerName: 'Ignored',
+      ),
+      CashbookEntry(
+        id: '3',
+        type: 'paid',
+        amount: 800,
+        projectId: 'a',
+        projectName: 'A',
+        category: 'Labour',
+        paymentMode: 'Cash',
+        description: 'Wages',
+        createdBy: 'u',
+        createdByName: 'Admin',
+        labourerName: 'raju',
+      ),
+    ];
+    expect(knownLabourerNames(entries), ['Raju']);
+    expect(matchLabourerName('  RAJU ', knownLabourerNames(entries)), 'Raju');
+    expect(matchLabourerName('Suresh', knownLabourerNames(entries)), 'Suresh');
   });
 
   test('only an admin or accounts manager can add projects', () {
@@ -354,6 +402,41 @@ void main() {
     expect(find.text('Visit overdue · 2 Jan 2020'), findsWidgets);
     expect(find.text('Next visit'), findsOneWidget);
     expect(find.text('2 Jan 2020'), findsOneWidget);
+  });
+
+  testWidgets('signing in opens a visit soon popup', (tester) async {
+    final before = List<SampleProject>.of(activeProjects.value);
+    activeProjects.value = [
+      SampleProject(
+        id: 'kamala',
+        name: 'KAMALA',
+        client: 'Kamal',
+        clientPhone: '—',
+        location: 'Wayanad',
+        status: 'In progress',
+        startedOn: '1 Dec 2026',
+        agreement: '₹ 0',
+        received: '₹ 0',
+        paid: '₹ 0',
+        balance: '₹ 0',
+        notes: '',
+        nextVisit: DateTime(2020, 1, 2),
+        entries: [],
+        dues: [],
+      ),
+    ];
+    addTearDown(() {
+      activeProjects.value = before;
+      tester.view.resetPhysicalSize();
+    });
+    tester.view.physicalSize = const Size(400, 1600);
+    tester.view.devicePixelRatio = 1;
+    await tester.pumpWidget(const MaterialApp(home: MainShell()));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text('Visit soon'), findsOneWidget);
+    expect(find.text('Visit overdue · 2 Jan 2020'), findsWidgets);
+    expect(find.text('Close'), findsOneWidget);
   });
 
   testWidgets('ticking every work item saves completion and marks the project Completed', (tester) async {

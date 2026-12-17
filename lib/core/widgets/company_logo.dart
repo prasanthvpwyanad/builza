@@ -119,12 +119,7 @@ class CompanyIdentityCard extends StatelessWidget {
                 name,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.ink,
-                  height: 1.15,
-                ),
+                style: AppType.section.copyWith(fontSize: 22, height: 1.15),
               ),
             ),
           ],
@@ -185,7 +180,7 @@ class CompanyLogoField extends StatelessWidget {
                 hasLogo ? 'Logo selected — tap to change' : 'Tap to choose an image',
                 style: TextStyle(
                   color: hasLogo ? AppColors.ink : AppColors.muted,
-                  fontWeight: hasLogo ? FontWeight.w600 : FontWeight.w400,
+                  fontWeight: FontWeight.w400,
                 ),
               ),
             ),

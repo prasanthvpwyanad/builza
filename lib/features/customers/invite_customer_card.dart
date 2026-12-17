@@ -49,7 +49,7 @@ class _InviteCustomerCardState extends State<InviteCustomerCard> {
             children: [
               Text('Give this code to the customer for ${widget.project.name}.'),
               const SizedBox(height: 12),
-              SelectableText(formatted, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, letterSpacing: 1.2, color: AppColors.blue)),
+              SelectableText(formatted, style: AppType.page.copyWith(fontSize: 28, letterSpacing: 1.2, color: AppColors.blue)),
               const SizedBox(height: 8),
               const Text(
                 'They choose Join as a customer on the sign-in screen. The code works once. After that, they sign in with their email and password.',
@@ -117,7 +117,7 @@ class _InviteCustomerCardState extends State<InviteCustomerCard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Customers', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+            const Text('Customers', style: AppType.card),
             const SizedBox(height: 4),
             const Text(
               'Invite a customer with a referral code. They sign in with their email until you remove them.',
@@ -139,7 +139,7 @@ class _InviteCustomerCardState extends State<InviteCustomerCard> {
                       ListTile(
                         contentPadding: EdgeInsets.zero,
                         leading: const Icon(Icons.person_outline, color: AppColors.blue),
-                        title: Text(person.displayName, style: const TextStyle(fontWeight: FontWeight.w700)),
+                        title: Text(person.displayName, style: AppType.list),
                         subtitle: Text(person.email, style: const TextStyle(color: AppColors.muted)),
                         trailing: IconButton(
                           tooltip: 'Remove customer',

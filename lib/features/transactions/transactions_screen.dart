@@ -31,7 +31,8 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
       if (query.isEmpty) return true;
       return entry.title.toLowerCase().contains(query) ||
           entry.projectName.toLowerCase().contains(query) ||
-          entry.category.toLowerCase().contains(query);
+          entry.category.toLowerCase().contains(query) ||
+          entry.labourerName.toLowerCase().contains(query);
     }).toList();
   }
 
@@ -45,7 +46,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
           children: [
-            const Text('Cashbook', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+            const Text('Cashbook', style: AppType.page),
             const SizedBox(height: 4),
             const Text('All received and paid transactions', style: TextStyle(color: AppColors.muted)),
             const SizedBox(height: 16),

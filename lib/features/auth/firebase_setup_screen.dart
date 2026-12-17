@@ -29,7 +29,7 @@ firebase deploy --only firestore:rules,storage
                 const SizedBox(height: 16),
                 const Text(
                   'Connect Firebase',
-                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: AppColors.navy),
+                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.w400, letterSpacing: 0.15, color: AppColors.navy),
                 ),
                 const SizedBox(height: 8),
                 const Text(
@@ -50,7 +50,7 @@ firebase deploy --only firestore:rules,storage
                         Row(
                           children: [
                             const Expanded(
-                              child: Text('Commands', style: TextStyle(fontWeight: FontWeight.w800)),
+                              child: Text('Commands', style: AppType.card),
                             ),
                             IconButton(
                               tooltip: 'Copy commands',
@@ -113,7 +113,7 @@ class _Step extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+                Text(title, style: AppType.card),
                 const SizedBox(height: 4),
                 Text(body, style: const TextStyle(color: AppColors.muted, height: 1.35)),
               ],

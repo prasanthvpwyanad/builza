@@ -9,6 +9,7 @@ import '../../data/models/cashbook_entry.dart';
 import '../../data/models/due.dart';
 import '../../data/models/project_work_item.dart';
 import '../projects/project_detail_screen.dart';
+import '../projects/visit_alerts.dart';
 import '../projects/work_item_deadline.dart';
 import '../transactions/add_entry_sheet.dart';
 import '../transactions/cashbook_entry_tile.dart';
@@ -90,19 +91,12 @@ class DashboardScreen extends StatelessWidget {
               valueListenable: activeProjects,
               builder: (context, projects, _) {
                 final today = DateTime.now();
-                final alerts = [
-                  for (final project in projects)
-                    if (project.nextVisit != null && visitNeedsAlert(project.nextVisit, today)) project,
-                ]..sort((a, b) {
-                    final byUrgency = workItemUrgency(a.nextVisit, today).compareTo(workItemUrgency(b.nextVisit, today));
-                    if (byUrgency != 0) return byUrgency;
-                    return a.nextVisit!.compareTo(b.nextVisit!);
-                  });
+                final alerts = projectsNeedingVisit(projects, today);
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (alerts.isNotEmpty) ...[
-                      const Text('Visit alerts', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                      const Text('Visit alerts', style: AppType.sectionEmphasis),
                       const SizedBox(height: 10),
                       Card(
                         color: const Color(0xFFFFF6F0),
@@ -117,7 +111,7 @@ class DashboardScreen extends StatelessWidget {
                                       ? AppColors.red
                                       : const Color(0xFFC47B12),
                                 ),
-                                title: Text(project.name, style: const TextStyle(fontWeight: FontWeight.w800)),
+                                title: Text(project.name, style: AppType.projectTitle.copyWith(fontSize: 15)),
                                 subtitle: Text(visitAlertLabel(project.nextVisit!, today)),
                                 trailing: const Icon(Icons.chevron_right, color: AppColors.muted),
                               ),
@@ -126,7 +120,7 @@ class DashboardScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 22),
                     ],
-                    const Text('Project snapshot', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                    const Text('Project snapshot', style: AppType.sectionEmphasis),
                     const SizedBox(height: 10),
                     for (final project in projects)
                       _ProjectTile(
@@ -138,7 +132,7 @@ class DashboardScreen extends StatelessWidget {
               },
             ),
             const SizedBox(height: 18),
-            const Text('Recent activity', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            const Text('Recent activity', style: AppType.sectionEmphasis),
             const SizedBox(height: 8),
             if (entries.isEmpty)
               const Text('No cashbook entries yet. Open Cashbook and tap Add entry.', style: TextStyle(color: AppColors.muted, height: 1.4))
@@ -221,9 +215,10 @@ class _ProjectTile extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(project.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-                        Text(displayProjectId(project.id), style: const TextStyle(color: AppColors.blue, fontWeight: FontWeight.w800, fontSize: 12, letterSpacing: 0.3)),
+                        Text(project.name, style: AppType.projectTitle.copyWith(fontSize: 15)),
+                        Text(displayProjectId(project.id), style: AppType.list.copyWith(color: AppColors.blue, fontSize: 12, letterSpacing: 0.3)),
                         Text('Client: ${project.client}', style: const TextStyle(color: AppColors.muted, fontSize: 12)),
+                        ProjectTileNextVisit(nextVisit: project.nextVisit),
                       ],
                     ),
                   ),
@@ -234,7 +229,6 @@ class _ProjectTile extends StatelessWidget {
                   const Icon(Icons.chevron_right, color: AppColors.muted),
                 ],
               ),
-              ProjectTileNextVisit(nextVisit: project.nextVisit),
               ProjectTileWorkStatus(
                 status: displayedConstructionStatus(project.status, project.workItems),
                 workItems: project.workItems,

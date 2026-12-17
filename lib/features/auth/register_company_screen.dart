@@ -95,7 +95,7 @@ class _RegisterCompanyScreenState extends State<RegisterCompanyScreen> {
             children: [
               const Text(
                 'Register a company',
-                style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: AppColors.ink),
+                style: TextStyle(fontSize: 30, fontWeight: FontWeight.w400, letterSpacing: 0.15, height: 1.2, color: AppColors.ink),
               ),
               const SizedBox(height: 8),
               const Text(
@@ -103,7 +103,7 @@ class _RegisterCompanyScreenState extends State<RegisterCompanyScreen> {
                 style: TextStyle(color: AppColors.muted, height: 1.4),
               ),
               const SizedBox(height: 24),
-              const Text('Company', style: TextStyle(fontWeight: FontWeight.w800)),
+              const Text('Company', style: AppType.card),
               const SizedBox(height: 8),
               TextFormField(
                 controller: _companyName,
@@ -124,7 +124,7 @@ class _RegisterCompanyScreenState extends State<RegisterCompanyScreen> {
                 onPick: _pickLogo,
               ),
               const SizedBox(height: 20),
-              const Text('Administrator (you)', style: TextStyle(fontWeight: FontWeight.w800)),
+              const Text('Administrator (you)', style: AppType.card),
               const SizedBox(height: 8),
               TextFormField(
                 controller: _adminName,

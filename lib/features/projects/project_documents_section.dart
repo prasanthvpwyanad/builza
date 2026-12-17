@@ -122,7 +122,7 @@ class _ProjectDocumentsSectionState extends State<ProjectDocumentsSection> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Documents', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+            const Text('Documents', style: AppType.card),
             const SizedBox(height: 4),
             const Text(
               'Plan, estimate, and any other file for this building.',
@@ -136,7 +136,7 @@ class _ProjectDocumentsSectionState extends State<ProjectDocumentsSection> {
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: Icon(_iconFor(document), color: AppColors.blue),
-                  title: Text(document.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  title: Text(document.name, style: AppType.list),
                   subtitle: Text('${document.kind}  •  ${formatFileSize(document.sizeBytes)}'),
                   onTap: () => _open(document),
                   trailing: canEdit

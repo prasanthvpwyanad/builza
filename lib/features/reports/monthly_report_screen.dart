@@ -56,7 +56,7 @@ class _MonthlyReportScreenState extends State<MonthlyReportScreen> {
               const SizedBox(height: 14),
               TotalsHeader(split: split, caption: DateFormat('MMMM yyyy').format(selected).toUpperCase()),
               const SizedBox(height: 18),
-              const Text('Entries this month', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              const Text('Entries this month', style: AppType.section),
               const SizedBox(height: 8),
               if (entries.isEmpty)
                 const Text('No entries in this month.', style: TextStyle(color: AppColors.muted))

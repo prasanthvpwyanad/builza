@@ -1,6 +1,7 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
 import '../../data/models/project_document.dart';
 import '../../data/repositories/project_documents_repository.dart';
 import 'auth_errors.dart';
@@ -37,7 +38,7 @@ Future<PickedProjectFiles?> pickProjectDocuments(BuildContext context) async {
           children: [
             const Padding(
               padding: EdgeInsets.fromLTRB(20, 4, 20, 8),
-              child: Text('What kind of document is this?', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+              child: Text('What kind of document is this?', style: AppType.card),
             ),
             for (final item in projectDocumentKinds)
               ListTile(

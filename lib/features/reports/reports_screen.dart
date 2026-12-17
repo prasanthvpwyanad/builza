@@ -4,6 +4,7 @@ import 'package:printing/printing.dart';
 import '../../core/session/session_scope.dart';
 import '../../core/theme/app_theme.dart';
 import 'category_report_screen.dart';
+import 'labourer_report_screen.dart';
 import 'monthly_report_screen.dart';
 import 'project_report_screen.dart';
 import 'statement_pdf.dart';
@@ -57,7 +58,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        const Text('Reports', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+        const Text('Reports', style: AppType.page),
         const SizedBox(height: 4),
         const Text('Review business performance and export statements', style: TextStyle(color: AppColors.muted)),
         const SizedBox(height: 16),
@@ -91,6 +92,16 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(builder: (_) => const CategoryReportScreen()),
+                ),
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.engineering, color: AppColors.blue),
+                title: const Text('Labourer-wise report'),
+                subtitle: const Text('Payments grouped by labourer name'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => const LabourerReportScreen()),
                 ),
               ),
               const Divider(height: 1),

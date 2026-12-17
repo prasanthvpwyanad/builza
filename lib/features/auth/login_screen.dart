@@ -90,7 +90,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 'Sign in',
                 style: TextStyle(
                   fontSize: 32,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w400,
+                  letterSpacing: 0.15,
                   color: AppColors.ink,
                   height: 1.1,
                 ),

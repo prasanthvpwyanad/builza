@@ -68,18 +68,19 @@ class ProjectDetailScreen extends StatelessWidget {
           return ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
-          Text(project.name, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: AppColors.ink)),
+          Text(project.name, style: AppType.projectTitle.copyWith(fontSize: 24)),
           const SizedBox(height: 4),
-          Text(displayProjectId(project.id), style: const TextStyle(color: AppColors.blue, fontWeight: FontWeight.w800, fontSize: 16, letterSpacing: 0.4)),
+          Text(displayProjectId(project.id), style: AppType.card.copyWith(color: AppColors.blue, letterSpacing: 0.4)),
+          const SizedBox(height: 8),
+          ConstructionStatusBar(
+            status: displayedConstructionStatus(project.status, project.workItems),
+            workItems: project.workItems,
+          ),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
-              ConstructionStatusBar(
-                status: displayedConstructionStatus(project.status, project.workItems),
-                workItems: project.workItems,
-              ),
               Chip(
                 avatar: const Icon(Icons.place_outlined, size: 16),
                 label: Text(project.location),
@@ -89,8 +90,6 @@ class ProjectDetailScreen extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text('Started ${project.startedOn}', style: const TextStyle(color: AppColors.muted)),
-          const SizedBox(height: 12),
-          NextVisitCard(project: project),
           const SizedBox(height: 16),
           Card(
             child: Padding(
@@ -98,7 +97,7 @@ class ProjectDetailScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Client', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                  const Text('Client', style: AppType.card),
                   const SizedBox(height: 10),
                   _InfoRow(icon: Icons.person_outline, label: 'Name', value: project.client),
                   const SizedBox(height: 8),
@@ -109,6 +108,8 @@ class ProjectDetailScreen extends StatelessWidget {
               ),
             ),
           ),
+          const SizedBox(height: 12),
+          NextVisitCard(project: project),
           const SizedBox(height: 12),
           if (project.workItems.isNotEmpty || (session?.user?.canManageProjects ?? false)) ...[
             ProjectWorkItemsCard(project: project),
@@ -128,7 +129,7 @@ class ProjectDetailScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Account', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                  const Text('Account', style: AppType.card),
                   const SizedBox(height: 12),
                   _MoneyRow(label: 'Agreement value', value: project.agreement),
                   _MoneyRow(label: 'Received from client', value: formatInr(received), color: AppColors.green),
@@ -140,7 +141,7 @@ class ProjectDetailScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 18),
-          const Text('Recent entries', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          const Text('Recent entries', style: AppType.section),
           const SizedBox(height: 8),
           if (entries.isEmpty)
             const Text('No cashbook entries on this project yet.', style: TextStyle(color: AppColors.muted))
@@ -152,7 +153,7 @@ class ProjectDetailScreen extends StatelessWidget {
               ),
             ),
           const SizedBox(height: 18),
-          const Text('Pending dues', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          const Text('Pending dues', style: AppType.section),
           const SizedBox(height: 8),
           StreamBuilder<List<Due>>(
             stream: session?.watchDues() ?? Stream.value(const <Due>[]),
@@ -173,7 +174,7 @@ class ProjectDetailScreen extends StatelessWidget {
                             backgroundColor: due.isPayable ? const Color(0xFFFFEDEF) : const Color(0xFFE6F7F0),
                             child: Icon(Icons.pending_actions_outlined, color: due.isPayable ? AppColors.red : AppColors.green),
                           ),
-                          title: Text(due.party, style: const TextStyle(fontWeight: FontWeight.w700)),
+                          title: Text(due.party, style: AppType.list),
                           subtitle: Text(due.note.trim().isEmpty ? (due.isPayable ? 'Payable' : 'Receivable') : due.note),
                           trailing: Text(
                             formatInr(due.amount),
@@ -187,7 +188,7 @@ class ProjectDetailScreen extends StatelessWidget {
             },
           ),
           const SizedBox(height: 18),
-          const Text('Notes', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          const Text('Notes', style: AppType.section),
           const SizedBox(height: 8),
           Text(project.notes, style: const TextStyle(color: AppColors.ink, height: 1.4)),
           const SizedBox(height: 16),
@@ -314,7 +315,7 @@ class _InfoRow extends StatelessWidget {
         const SizedBox(width: 10),
         Text('$label  ', style: const TextStyle(color: AppColors.muted)),
         Expanded(
-          child: Text(value, style: const TextStyle(fontWeight: FontWeight.w700), textAlign: TextAlign.right),
+          child: Text(value, style: AppType.list, textAlign: TextAlign.right),
         ),
       ],
     );
@@ -345,7 +346,7 @@ class _MoneyRow extends StatelessWidget {
               label,
               style: TextStyle(
                 color: emphasize ? AppColors.ink : AppColors.muted,
-                fontWeight: emphasize ? FontWeight.w700 : FontWeight.w400,
+                fontWeight: FontWeight.w400,
               ),
             ),
           ),

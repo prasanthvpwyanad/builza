@@ -20,9 +20,14 @@ class CashbookEntryTile extends StatelessWidget {
           backgroundColor: paid ? const Color(0xFFFFEDEF) : const Color(0xFFE6F7F0),
           child: Icon(paid ? Icons.north_east : Icons.south_west, color: paid ? AppColors.red : AppColors.green),
         ),
-        title: Text(entry.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+        title: Text(entry.title, style: AppType.list),
         subtitle: Text(
-          '${entry.projectName} • ${entry.category} • ${entry.paymentMode} • ${relativeDay(entry.createdAt)}',
+          [
+            entry.projectName,
+            entry.labourerName.trim().isEmpty ? entry.category : '${entry.category} • ${entry.labourerName.trim()}',
+            entry.paymentMode,
+            relativeDay(entry.createdAt),
+          ].join(' • '),
         ),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,

@@ -79,3 +79,42 @@ Map<String, int> paidByCategory(List<CashbookEntry> entries) {
   }
   return totals;
 }
+
+class LabourerTotal {
+  const LabourerTotal({
+    required this.name,
+    required this.split,
+    required this.entries,
+  });
+
+  final String name;
+  final MoneySplit split;
+  final List<CashbookEntry> entries;
+}
+
+/// Paid labour entries grouped by name. Receipts and other categories are left out.
+/// The same person typed with different capitals is one row.
+List<LabourerTotal> totalsByLabourer(List<CashbookEntry> entries) {
+  final groups = <String, List<CashbookEntry>>{};
+  final labels = <String, String>{};
+  for (final entry in entries) {
+    if (entry.category != 'Labour' || !entry.isPaid) continue;
+    final name = entry.labourerName.trim().replaceAll(RegExp(r'\s+'), ' ');
+    final key = name.length < 2 ? '' : name.toLowerCase();
+    labels.putIfAbsent(key, () => key.isEmpty ? 'No name' : name);
+    groups.putIfAbsent(key, () => []).add(entry);
+  }
+  final rows = groups.entries.map((item) {
+    return LabourerTotal(
+      name: labels[item.key]!,
+      split: totalsOf(item.value),
+      entries: sortedEntries(item.value),
+    );
+  }).toList();
+  rows.sort((a, b) {
+    final byPaid = b.split.paid.compareTo(a.split.paid);
+    if (byPaid != 0) return byPaid;
+    return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+  });
+  return rows;
+}

@@ -29,6 +29,7 @@ class CashbookRepository {
     required String category,
     required String paymentMode,
     required String description,
+    required String labourerName,
     required DateTime date,
   }) async {
     try {
@@ -40,6 +41,7 @@ class CashbookRepository {
         'category': category,
         'paymentMode': paymentMode,
         'description': description.trim(),
+        'labourerName': category == 'Labour' ? labourerName.trim() : '',
         'createdBy': createdBy,
         'createdByName': createdByName,
         'createdAt': Timestamp.fromDate(_entryDate(date)),
@@ -60,6 +62,7 @@ class CashbookRepository {
     required String category,
     required String paymentMode,
     required String description,
+    required String labourerName,
     required DateTime date,
   }) async {
     try {
@@ -71,6 +74,7 @@ class CashbookRepository {
         'category': category,
         'paymentMode': paymentMode,
         'description': description.trim(),
+        'labourerName': category == 'Labour' ? labourerName.trim() : '',
         'updatedBy': updatedBy,
         'updatedAt': FieldValue.serverTimestamp(),
         'createdAt': Timestamp.fromDate(_entryDate(date)),

@@ -111,7 +111,7 @@ class _ProjectWorkItemsCardState extends State<ProjectWorkItemsCard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Work items', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+            const Text('Work items', style: AppType.card),
             const SizedBox(height: 4),
             const Text(
               'Tick an item when that work is finished. The project becomes Completed when every item is done.',
@@ -130,8 +130,7 @@ class _ProjectWorkItemsCardState extends State<ProjectWorkItemsCard> {
                   ),
                   title: Text(
                     item.name,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
+                    style: AppType.list.copyWith(
                       decoration: item.completed ? TextDecoration.lineThrough : null,
                       color: item.completed ? AppColors.muted : AppColors.ink,
                     ),
@@ -141,7 +140,7 @@ class _ProjectWorkItemsCardState extends State<ProjectWorkItemsCard> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       if (item.completed)
-                        const Text('Completed', style: TextStyle(color: AppColors.green, fontWeight: FontWeight.w800, fontSize: 12))
+                        const Text('Completed', style: TextStyle(color: AppColors.green, fontWeight: FontWeight.w400, fontSize: 12))
                       else
                         WorkDeadlineStatusText(deadline: item.deadline),
                       if (canEdit)
@@ -203,7 +202,7 @@ class _ChooseWorkItemSheetState extends State<_ChooseWorkItemSheet> {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('Add a work item', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+            const Text('Add a work item', style: AppType.card),
             const SizedBox(height: 4),
             const Text(
               'Choose the work, then set the date it should be completed.',

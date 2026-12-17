@@ -112,7 +112,7 @@ class _CompanySettingsScreenState extends State<CompanySettingsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Company details', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                const Text('Company details', style: AppType.section),
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _name,
@@ -173,13 +173,13 @@ class _CompanySettingsScreenState extends State<CompanySettingsScreen> {
           Card(
             child: ListTile(
               leading: const Icon(Icons.person_outline, color: AppColors.blue),
-              title: Text(me.displayName, style: const TextStyle(fontWeight: FontWeight.w700)),
+              title: Text(me.displayName, style: AppType.list),
               subtitle: Text('${me.email}\n${me.roleLabel}'),
               isThreeLine: true,
             ),
           ),
           const SizedBox(height: 18),
-          const Text('People', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          const Text('People', style: AppType.section),
           const SizedBox(height: 8),
           if (canManage) ...[
             FilledButton.icon(

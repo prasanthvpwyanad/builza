@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -42,12 +44,15 @@ class _AddEntrySheetState extends State<AddEntrySheet> {
   final _formKey = GlobalKey<FormState>();
   final _amount = TextEditingController();
   final _description = TextEditingController();
+  final _labourer = TextEditingController();
   late bool _isReceived;
   late String _category;
   late String _paymentMode;
   String? _projectId;
   late DateTime _date;
   bool _saving = false;
+  List<String> _knownLabourers = const [];
+  StreamSubscription<List<CashbookEntry>>? _entriesSub;
 
   static const _categories = ['Material', 'Labour', 'Transport', 'Advance', 'Other'];
   static const _modes = ['Cash', 'UPI', 'Bank'];
@@ -67,13 +72,29 @@ class _AddEntrySheetState extends State<AddEntrySheet> {
     if (entry != null) {
       _amount.text = entry.amount.toString();
       _description.text = entry.description;
+      _labourer.text = entry.labourerName;
     }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_entriesSub != null) return;
+    final session = SessionScope.maybeOf(context);
+    if (session == null) return;
+    _entriesSub = session.watchCashbook().listen((entries) {
+      final names = knownLabourerNames(entries);
+      if (!mounted || _sameNames(names, _knownLabourers)) return;
+      setState(() => _knownLabourers = names);
+    });
   }
 
   @override
   void dispose() {
     _amount.dispose();
     _description.dispose();
+    _labourer.dispose();
+    _entriesSub?.cancel();
     super.dispose();
   }
 
@@ -94,6 +115,7 @@ class _AddEntrySheetState extends State<AddEntrySheet> {
     }
     final amount = parseRupees(_amount.text);
     if (amount == null) return;
+    final labourer = _category == 'Labour' ? matchLabourerName(_labourer.text, _knownLabourers) : '';
     final project = activeProjects.value.firstWhere((item) => item.id == _projectId);
     setState(() => _saving = true);
     try {
@@ -107,6 +129,7 @@ class _AddEntrySheetState extends State<AddEntrySheet> {
           category: _category,
           paymentMode: _paymentMode,
           description: _description.text,
+          labourerName: labourer,
           date: _date,
         );
       } else {
@@ -118,6 +141,7 @@ class _AddEntrySheetState extends State<AddEntrySheet> {
           category: _category,
           paymentMode: _paymentMode,
           description: _description.text,
+          labourerName: labourer,
           date: _date,
         );
       }
@@ -189,7 +213,7 @@ class _AddEntrySheetState extends State<AddEntrySheet> {
             children: [
               Text(
                 _isEditing ? 'Edit cashbook entry' : 'New cashbook entry',
-                style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800),
+                style: AppType.sheet,
               ),
               const SizedBox(height: 16),
               SegmentedButton<bool>(
@@ -263,6 +287,40 @@ class _AddEntrySheetState extends State<AddEntrySheet> {
                 items: _categories.map((item) => DropdownMenuItem(value: item, child: Text(item))).toList(),
                 onChanged: _saving ? null : (value) => setState(() => _category = value ?? _category),
               ),
+              if (_category == 'Labour') ...[
+                const SizedBox(height: 12),
+                Autocomplete<String>(
+                  initialValue: TextEditingValue(text: _labourer.text),
+                  displayStringForOption: (name) => name,
+                  optionsBuilder: (text) {
+                    final query = text.text.trim().toLowerCase();
+                    if (query.isEmpty) return _knownLabourers;
+                    return _knownLabourers.where((name) => name.toLowerCase().contains(query));
+                  },
+                  onSelected: (name) => _labourer.text = name,
+                  fieldViewBuilder: (context, controller, focusNode, onFieldSubmitted) {
+                    return TextFormField(
+                      controller: controller,
+                      focusNode: focusNode,
+                      enabled: !_saving,
+                      textCapitalization: TextCapitalization.words,
+                      onChanged: (value) => _labourer.text = value,
+                      onFieldSubmitted: (_) => onFieldSubmitted(),
+                      validator: (value) {
+                        if (_category != 'Labour') return null;
+                        final name = value?.trim() ?? '';
+                        if (name.length < 2) return 'Enter the labourer name.';
+                        return null;
+                      },
+                      decoration: InputDecoration(
+                        labelText: 'Labourer',
+                        hintText: _knownLabourers.isEmpty ? 'Type the labourer name' : 'Type or choose a saved name',
+                        hintStyle: const TextStyle(color: AppColors.placeholder),
+                      ),
+                    );
+                  },
+                ),
+              ],
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
                 initialValue: _paymentMode,
@@ -325,4 +383,12 @@ class _AddEntrySheetState extends State<AddEntrySheet> {
 DateTime _today() {
   final now = DateTime.now();
   return DateTime(now.year, now.month, now.day);
+}
+
+bool _sameNames(List<String> left, List<String> right) {
+  if (left.length != right.length) return false;
+  for (var i = 0; i < left.length; i++) {
+    if (left[i] != right[i]) return false;
+  }
+  return true;
 }

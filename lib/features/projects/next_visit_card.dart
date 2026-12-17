@@ -55,7 +55,7 @@ class _NextVisitCardState extends State<NextVisitCard> {
           Icons.event_outlined,
           color: visit != null && visitNeedsAlert(visit, today) ? AppColors.red : AppColors.blue,
         ),
-        title: const Text('Next visit', style: TextStyle(fontWeight: FontWeight.w800)),
+        title: Text('Next visit', style: AppType.projectTitle.copyWith(fontSize: 16)),
         subtitle: Text(
           visit == null ? 'Choose the next site visit' : visitAlertLabel(visit, today),
           style: TextStyle(color: visit != null && visitNeedsAlert(visit, today) ? AppColors.red : AppColors.muted),

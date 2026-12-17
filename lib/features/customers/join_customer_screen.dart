@@ -65,7 +65,7 @@ class _JoinCustomerScreenState extends State<JoinCustomerScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Join as a customer', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: AppColors.ink)),
+            Text('Join as a customer', style: AppType.page.copyWith(fontSize: 30)),
             const SizedBox(height: 8),
             const Text(
               'Enter the referral code from your builder. You can see work status, documents, and site photos.',

@@ -119,7 +119,7 @@ class _AddDueSheetState extends State<AddDueSheet> {
             children: [
               Text(
                 _isEditing ? 'Edit due' : 'Add due',
-                style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800),
+                style: AppType.sheet,
               ),
               const SizedBox(height: 16),
               SegmentedButton<bool>(

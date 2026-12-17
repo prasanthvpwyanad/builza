@@ -19,14 +19,17 @@ class CustomerProjectScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
       children: [
-        Text(project.name, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: AppColors.ink)),
+        Text(project.name, style: AppType.projectTitle.copyWith(fontSize: 24)),
         const SizedBox(height: 4),
-        Text(displayProjectId(project.id), style: const TextStyle(color: AppColors.blue, fontWeight: FontWeight.w800, letterSpacing: 0.4)),
+        Text(displayProjectId(project.id), style: AppType.list.copyWith(color: AppColors.blue, letterSpacing: 0.4)),
+        const SizedBox(height: 8),
+        Text('Client: ${project.client}', style: const TextStyle(color: AppColors.muted)),
+        ProjectTileNextVisit(nextVisit: project.nextVisit),
         const SizedBox(height: 16),
-        const Text('Work status', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+        const Text('Work status', style: AppType.card),
         const SizedBox(height: 8),
         if (project.workItems.isEmpty)
-          Text(status, style: TextStyle(color: constructionStatusColor(status), fontWeight: FontWeight.w700))
+          Text(status, style: TextStyle(color: constructionStatusColor(status), fontWeight: FontWeight.w400))
         else
           ProjectTileWorkStatus(status: status, workItems: project.workItems),
         const SizedBox(height: 16),

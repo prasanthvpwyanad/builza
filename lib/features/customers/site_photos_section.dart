@@ -110,7 +110,7 @@ class _SitePhotosSectionState extends State<SitePhotosSection> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Site photos', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+            const Text('Site photos', style: AppType.card),
             const SizedBox(height: 4),
             const Text(
               'Photos shared between the customer and the builder.',
@@ -138,7 +138,7 @@ class _SitePhotosSectionState extends State<SitePhotosSection> {
                           ),
                           title: Text(
                             photo.uploadedByName.isEmpty ? 'Photo' : photo.uploadedByName,
-                            style: const TextStyle(fontWeight: FontWeight.w700),
+                            style: AppType.list,
                           ),
                           subtitle: Text(
                             photo.createdAt == null ? 'Photo' : DateFormat('d MMM yyyy').format(photo.createdAt!),

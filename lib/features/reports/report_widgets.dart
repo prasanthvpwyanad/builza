@@ -42,10 +42,11 @@ class ReportEmpty extends StatelessWidget {
 }
 
 class TotalsHeader extends StatelessWidget {
-  const TotalsHeader({super.key, required this.split, this.caption});
+  const TotalsHeader({super.key, required this.split, this.caption, this.paidOnly = false});
 
   final MoneySplit split;
   final String? caption;
+  final bool paidOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -61,14 +62,16 @@ class TotalsHeader extends StatelessWidget {
         children: [
           Text(caption ?? 'BALANCE', style: const TextStyle(color: Colors.white70, fontSize: 11, letterSpacing: 1.2)),
           const SizedBox(height: 6),
-          Text(formatInr(split.balance), style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w900)),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(child: Text('Received  ${formatInr(split.received)}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600))),
-              Expanded(child: Text('Paid  ${formatInr(split.paid)}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600))),
-            ],
-          ),
+          Text(formatInr(paidOnly ? split.paid : split.balance), style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w900)),
+          if (!paidOnly) ...[
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(child: Text('Received  ${formatInr(split.received)}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600))),
+                Expanded(child: Text('Paid  ${formatInr(split.paid)}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600))),
+              ],
+            ),
+          ],
         ],
       ),
     );
@@ -91,7 +94,7 @@ class MoneyLine extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       child: ListTile(
-        title: Text(label, style: const TextStyle(fontWeight: FontWeight.w800)),
+        title: Text(label, style: AppType.projectTitle.copyWith(fontSize: 16)),
         subtitle: Text(
           subtitle ?? 'Received ${formatInr(split.received)}  •  Paid ${formatInr(split.paid)}',
           style: const TextStyle(color: AppColors.muted),

@@ -301,7 +301,7 @@ class _AddProjectSheetState extends State<AddProjectSheet> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(_isEditing ? 'Edit project' : 'Add project', style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
+              Text(_isEditing ? 'Edit project' : 'Add project', style: AppType.sheet),
               const SizedBox(height: 16),
               TextFormField(
                 controller: _name,
@@ -317,7 +317,7 @@ class _AddProjectSheetState extends State<AddProjectSheet> {
               const SizedBox(height: 8),
               Text(
                 'Project ID  ${_isEditing ? displayProjectId(widget.project!.id) : _newId()}',
-                style: const TextStyle(color: AppColors.blue, fontWeight: FontWeight.w800, letterSpacing: 0.4),
+                style: AppType.list.copyWith(color: AppColors.blue, letterSpacing: 0.4),
               ),
               const SizedBox(height: 12),
               TextFormField(
@@ -391,7 +391,7 @@ class _AddProjectSheetState extends State<AddProjectSheet> {
                 decoration: const InputDecoration(labelText: 'Notes'),
               ),
               const SizedBox(height: 18),
-              const Text('Work items', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+              const Text('Work items', style: AppType.card),
               const SizedBox(height: 4),
               const Text(
                 'Tap each work item and choose the date it should be completed. You can add any other item.',
@@ -437,7 +437,7 @@ class _AddProjectSheetState extends State<AddProjectSheet> {
                 ],
               ),
               const SizedBox(height: 18),
-              const Text('Documents', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+              const Text('Documents', style: AppType.card),
               const SizedBox(height: 4),
               const Text(
                 'Upload the plan, estimate, and any other file for this building. PDF, photo, Word, or Excel, up to 15 MB each.',
@@ -451,7 +451,7 @@ class _AddProjectSheetState extends State<AddProjectSheet> {
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: const Icon(Icons.description_outlined, color: AppColors.blue),
-                    title: Text(_documents[index].fileName, style: const TextStyle(fontWeight: FontWeight.w700)),
+                    title: Text(_documents[index].fileName, style: AppType.list),
                     subtitle: Text('${_documents[index].kind}  •  ${formatFileSize(_documents[index].bytes.length)}'),
                     trailing: IconButton(
                       tooltip: 'Remove document',

@@ -171,7 +171,7 @@ class _FilePage extends StatelessWidget {
             Text(
               file.title,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 18),
+              style: AppType.section.copyWith(color: Colors.white),
             ),
             if (file.subtitle.isNotEmpty) ...[
               const SizedBox(height: 8),

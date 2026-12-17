@@ -112,7 +112,7 @@ class _UserPrivilegesScreenState extends State<UserPrivilegesScreen> {
                                 Row(
                                   children: [
                                     Expanded(
-                                      child: Text(person.displayName, style: const TextStyle(fontWeight: FontWeight.w800)),
+                                      child: Text(person.displayName, style: AppType.list),
                                     ),
                                     if (person.uid == me?.uid)
                                       const Chip(label: Text('You'), visualDensity: VisualDensity.compact),
@@ -226,7 +226,7 @@ class _AddUserSheetState extends State<_AddUserSheet> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Add user', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
+              const Text('Add user', style: AppType.sheet),
               const SizedBox(height: 6),
               const Text(
                 'They sign in with this email and password. You choose their privilege.',

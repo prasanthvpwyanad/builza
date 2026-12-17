@@ -24,7 +24,7 @@ class ProjectsScreen extends StatelessWidget {
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            const Text('Projects', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+            const Text('Projects', style: AppType.page),
             const SizedBox(height: 4),
             const Text('Manage clients, agreements and project balances', style: TextStyle(color: AppColors.muted)),
             const SizedBox(height: 16),
@@ -84,7 +84,7 @@ class _ProjectCard extends StatelessWidget {
                 children: [
                   const Icon(Icons.apartment_rounded, color: AppColors.blue),
                   const SizedBox(width: 8),
-                  Expanded(child: Text(project.name, style: const TextStyle(fontWeight: FontWeight.w800))),
+                  Expanded(child: Text(project.name, style: AppType.projectTitle.copyWith(fontSize: 16))),
                   if (SessionScope.maybeOf(context)?.user?.canManageProjects ?? false)
                     IconButton(
                       tooltip: 'Edit project',
@@ -99,10 +99,11 @@ class _ProjectCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 4),
-              Text(displayProjectId(project.id), style: const TextStyle(color: AppColors.blue, fontWeight: FontWeight.w800, letterSpacing: 0.4)),
+              Text(displayProjectId(project.id), style: AppType.list.copyWith(color: AppColors.blue, fontSize: 13, letterSpacing: 0.4)),
               const SizedBox(height: 8),
               Text('Client: ${project.client}  •  ${project.location}', style: const TextStyle(color: AppColors.muted)),
-              const Divider(height: 22),
+              ProjectTileNextVisit(nextVisit: project.nextVisit),
+              const SizedBox(height: 10),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -127,7 +128,6 @@ class _ProjectCard extends StatelessWidget {
                   style: const TextStyle(color: AppColors.muted, fontSize: 13),
                 ),
               ],
-              ProjectTileNextVisit(nextVisit: project.nextVisit),
               ProjectTileWorkStatus(
                 status: displayedConstructionStatus(project.status, project.workItems),
                 workItems: project.workItems,

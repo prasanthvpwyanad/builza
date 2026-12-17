@@ -52,7 +52,7 @@ class _Splash extends StatelessWidget {
               'BUILZA',
               style: TextStyle(
                 fontSize: 28,
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w400,
                 letterSpacing: 1.4,
                 color: AppColors.navy,
               ),
@@ -84,7 +84,7 @@ class _SessionError extends StatelessWidget {
               const SizedBox(height: 20),
               const Text(
                 'Could not load your company',
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: AppColors.navy),
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w400, letterSpacing: 0.15, color: AppColors.navy),
               ),
               const SizedBox(height: 10),
               Text(

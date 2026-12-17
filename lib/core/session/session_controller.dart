@@ -215,6 +215,7 @@ class SessionController extends ChangeNotifier {
     required String category,
     required String paymentMode,
     required String description,
+    required String labourerName,
     required DateTime date,
   }) async {
     final currentCompany = company;
@@ -228,6 +229,9 @@ class SessionController extends ChangeNotifier {
     if (projectId.isEmpty) {
       throw const AuthFailure('Select a project.');
     }
+    if (category == 'Labour' && labourerName.trim().length < 2) {
+      throw const AuthFailure('Enter the labourer name.');
+    }
     await _cashbook.add(
       companyId: currentCompany.id,
       createdBy: currentUser.uid,
@@ -239,6 +243,7 @@ class SessionController extends ChangeNotifier {
       category: category,
       paymentMode: paymentMode,
       description: description,
+      labourerName: labourerName,
       date: date,
     );
   }
@@ -252,6 +257,7 @@ class SessionController extends ChangeNotifier {
     required String category,
     required String paymentMode,
     required String description,
+    required String labourerName,
     required DateTime date,
   }) async {
     final currentCompany = company;
@@ -268,6 +274,9 @@ class SessionController extends ChangeNotifier {
     if (projectId.isEmpty) {
       throw const AuthFailure('Select a project.');
     }
+    if (category == 'Labour' && labourerName.trim().length < 2) {
+      throw const AuthFailure('Enter the labourer name.');
+    }
     await _cashbook.update(
       companyId: currentCompany.id,
       entryId: entryId,
@@ -279,6 +288,7 @@ class SessionController extends ChangeNotifier {
       category: category,
       paymentMode: paymentMode,
       description: description,
+      labourerName: labourerName,
       date: date,
     );
   }

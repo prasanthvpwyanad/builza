@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import '../../core/session/session_scope.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/builza_mark.dart';
+import '../../data/demo/sample_projects.dart';
 import '../dashboard/dashboard_screen.dart';
+import '../projects/visit_alerts.dart';
 import '../dues/dues_screen.dart';
 import '../projects/projects_screen.dart';
 import '../reports/reports_screen.dart';
@@ -20,6 +22,19 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   int _index = 0;
 
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _showVisitsDue());
+  }
+
+  void _showVisitsDue() {
+    if (!mounted) return;
+    final alerts = projectsNeedingVisit(activeProjects.value, DateTime.now());
+    if (alerts.isEmpty) return;
+    showVisitSoonDialog(context, alerts);
+  }
+
   final _pages = const [
     DashboardScreen(),
     ProjectsScreen(),
@@ -36,7 +51,7 @@ class _MainShellState extends State<MainShell> {
           children: [
             BuilzaMark(),
             SizedBox(width: 10),
-            Text('BUILZA', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.1)),
+            Text('BUILZA', style: TextStyle(fontWeight: FontWeight.w400, letterSpacing: 1.1)),
           ],
         ),
         actions: [

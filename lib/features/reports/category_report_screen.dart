@@ -28,7 +28,7 @@ class CategoryReportScreen extends StatelessWidget {
             children: [
               TotalsHeader(split: overall, caption: 'PAID BY CATEGORY'),
               const SizedBox(height: 18),
-              const Text('Expense split', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              const Text('Expense split', style: AppType.section),
               const SizedBox(height: 8),
               if (paidEntries.isEmpty)
                 const Text('No paid entries yet.', style: TextStyle(color: AppColors.muted))
@@ -43,7 +43,7 @@ class CategoryReportScreen extends StatelessWidget {
                         children: [
                           Row(
                             children: [
-                              Expanded(child: Text(item.key, style: const TextStyle(fontWeight: FontWeight.w800))),
+                              Expanded(child: Text(item.key, style: AppType.projectTitle.copyWith(fontSize: 16))),
                               Text(formatInr(item.value), style: const TextStyle(fontWeight: FontWeight.w800)),
                             ],
                           ),
@@ -51,10 +51,10 @@ class CategoryReportScreen extends StatelessWidget {
                           ClipRRect(
                             borderRadius: BorderRadius.circular(6),
                             child: LinearProgressIndicator(
-                              minHeight: 8,
+                              minHeight: 2,
                               value: fraction,
-                              color: AppColors.blue,
-                              backgroundColor: const Color(0xFFE7F2FF),
+                              color: AppColors.line,
+                              backgroundColor: AppColors.lineTrack,
                             ),
                           ),
                           const SizedBox(height: 6),

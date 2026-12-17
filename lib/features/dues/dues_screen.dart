@@ -22,7 +22,7 @@ class DuesScreen extends StatelessWidget {
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              const Text('Pending dues', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+              const Text('Pending dues', style: AppType.page),
               const SizedBox(height: 16),
               Text('Could not load dues. ${snapshot.error}', style: const TextStyle(color: AppColors.red)),
             ],
@@ -31,7 +31,7 @@ class DuesScreen extends StatelessWidget {
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
           children: [
-            const Text('Pending dues', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+            const Text('Pending dues', style: AppType.page),
             const SizedBox(height: 4),
             const Text('Track amounts payable and partial payments', style: TextStyle(color: AppColors.muted)),
             const SizedBox(height: 16),
@@ -77,7 +77,7 @@ class DuesScreen extends StatelessWidget {
                         color: due.isPayable ? AppColors.red : AppColors.green,
                       ),
                     ),
-                    title: Text(due.party, style: const TextStyle(fontWeight: FontWeight.w700)),
+                    title: Text(due.party, style: AppType.list),
                     subtitle: Text(
                       [
                         due.projectName,

@@ -55,6 +55,8 @@
 	<string>BUILZA uses your photo library for the company logo, site photos, and building documents such as plans and estimates.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>BUILZA uses the camera so you can add a site photo.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>BUILZA uses your location only when a site photo includes the place it was taken.</string>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>

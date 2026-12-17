@@ -19,7 +19,7 @@ class CustomerShell extends StatelessWidget {
           children: [
             BuilzaMark(),
             SizedBox(width: 10),
-            Text('BUILZA', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.1)),
+            Text('BUILZA', style: TextStyle(fontWeight: FontWeight.w400, letterSpacing: 1.1)),
           ],
         ),
         actions: [
@@ -57,18 +57,18 @@ class CustomerShell extends StatelessWidget {
               children: [
                 Text('Hello, ${session.user?.firstName ?? 'there'}', style: const TextStyle(color: AppColors.muted)),
                 const SizedBox(height: 8),
-                const Text('Your sites', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+                const Text('Your sites', style: AppType.page),
                 const SizedBox(height: 12),
                 for (final project in projects)
                   Card(
                     child: ListTile(
-                      title: Text(project.name, style: const TextStyle(fontWeight: FontWeight.w800)),
+                      title: Text(project.name, style: AppType.projectTitle.copyWith(fontSize: 16)),
                       subtitle: Text(displayedStatus(project), style: const TextStyle(color: AppColors.muted)),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () {
                         Navigator.of(context).push(
                           MaterialPageRoute<void>(builder: (_) => Scaffold(
-                            appBar: AppBar(title: Text(project.name)),
+                            appBar: AppBar(title: Text(project.name, style: AppType.projectTitle.copyWith(fontSize: 18))),
                             body: CustomerProjectScreen(project: project),
                           )),
                         );
