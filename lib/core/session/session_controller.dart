@@ -217,6 +217,7 @@ class SessionController extends ChangeNotifier {
     required String description,
     required String labourerName,
     required DateTime date,
+    CashbookBillUpload? bill,
   }) async {
     final currentCompany = company;
     final currentUser = user;
@@ -245,6 +246,7 @@ class SessionController extends ChangeNotifier {
       description: description,
       labourerName: labourerName,
       date: date,
+      bill: category == 'Material' ? bill : null,
     );
   }
 
@@ -259,6 +261,8 @@ class SessionController extends ChangeNotifier {
     required String description,
     required String labourerName,
     required DateTime date,
+    CashbookBillUpload? bill,
+    bool removeBill = false,
   }) async {
     final currentCompany = company;
     final currentUser = user;
@@ -290,7 +294,24 @@ class SessionController extends ChangeNotifier {
       description: description,
       labourerName: labourerName,
       date: date,
+      bill: category == 'Material' ? bill : null,
+      removeBill: removeBill || category != 'Material',
     );
+  }
+
+  Future<Uint8List> loadCashbookBill({required String entryId}) async {
+    final currentCompany = company;
+    final currentUser = user;
+    if (currentCompany == null || currentUser == null) {
+      throw const AuthFailure('Sign in to open the bill.');
+    }
+    if (currentUser.isCustomer) {
+      throw const AuthFailure('Customers cannot open cashbook bills.');
+    }
+    if (entryId.isEmpty) {
+      throw const AuthFailure('That bill could not be opened.');
+    }
+    return _cashbook.loadBill(companyId: currentCompany.id, entryId: entryId);
   }
 
   Future<void> deleteCashbookEntry({required String entryId}) async {

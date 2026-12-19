@@ -27,6 +27,7 @@ class CashbookEntryTile extends StatelessWidget {
             entry.labourerName.trim().isEmpty ? entry.category : '${entry.category} • ${entry.labourerName.trim()}',
             entry.paymentMode,
             relativeDay(entry.createdAt),
+            if (entry.hasBill) 'Bill',
           ].join(' • '),
         ),
         trailing: Row(
