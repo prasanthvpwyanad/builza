@@ -326,18 +326,6 @@ service cloud.firestore {
       match /transactions/{entryId} {
         allow read, create: if staffMember(companyId);
         allow update, delete: if canEditCashbook(companyId);
-
-        match /billParts/{partId} {
-          allow read: if staffMember(companyId);
-
-          allow create, update: if staffMember(companyId)
-            && request.resource.data.keys().hasOnly(['bytes'])
-            && request.resource.data.bytes is bytes
-            && request.resource.data.bytes.size() > 0
-            && request.resource.data.bytes.size() < 800000;
-
-          allow delete: if staffMember(companyId);
-        }
       }
     }
 

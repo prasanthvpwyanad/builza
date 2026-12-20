@@ -35,23 +35,6 @@ void main() {
     expect(formatSignedInr(2500, paid: true), contains('2,500'));
   });
 
-  test('a material bill is optional and only counts when the file is stored', () {
-    final withoutBill = CashbookEntry.fromMap('entry-1', {
-      'category': 'Material',
-      'description': 'Cement',
-    });
-    final withBill = CashbookEntry.fromMap('entry-2', {
-      'category': 'Material',
-      'billFileName': 'cement-bill.pdf',
-      'billContentType': 'application/pdf',
-      'billSizeBytes': 2400,
-      'billPartCount': 1,
-    });
-    expect(withoutBill.hasBill, isFalse);
-    expect(withBill.hasBill, isTrue);
-    expect(withBill.billFileName, 'cement-bill.pdf');
-  });
-
   test('report totals split received and paid', () {
     final entries = [
       CashbookEntry(

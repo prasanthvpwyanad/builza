@@ -509,52 +509,6 @@ void main() {
     expect(find.text('Delete entry'), findsOneWidget);
     expect(find.text('Save changes'), findsOneWidget);
     expect(find.text('Date'), findsOneWidget);
-    expect(find.text('Upload bill'), findsOneWidget);
-  });
-
-  testWidgets('a material entry can attach an optional bill', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: AddEntrySheet())));
-    expect(find.text('Upload bill'), findsOneWidget);
-    expect(find.text('Optional. Attach a PDF or photo of the material bill.'), findsOneWidget);
-    expect(find.text('Save entry'), findsOneWidget);
-
-    await tester.tap(find.text('Material'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Labour').last);
-    await tester.pumpAndSettle();
-    expect(find.text('Upload bill'), findsNothing);
-    expect(find.text('Labourer'), findsOneWidget);
-  });
-
-  testWidgets('a saved material bill can be viewed or removed', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: AddEntrySheet(
-            entry: CashbookEntry(
-              id: 'entry-2',
-              type: 'paid',
-              amount: 4800,
-              projectId: 'amrutha-wayanad',
-              projectName: 'AMRUTHA WAYANAD',
-              category: 'Material',
-              paymentMode: 'UPI',
-              description: 'Cement',
-              createdBy: 'u',
-              createdByName: 'Admin',
-              billFileName: 'cement-bill.pdf',
-              billContentType: 'application/pdf',
-              billSizeBytes: 2400,
-              billPartCount: 1,
-            ),
-          ),
-        ),
-      ),
-    );
-    expect(find.text('cement-bill.pdf'), findsOneWidget);
-    expect(find.text('Replace bill'), findsOneWidget);
-    expect(find.text('View bill'), findsOneWidget);
-    expect(find.text('Remove'), findsOneWidget);
   });
 
   testWidgets('a customer sees work status, documents, and photos only', (tester) async {

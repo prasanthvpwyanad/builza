@@ -8,52 +8,18 @@ import '../../core/session/session_scope.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/auth_errors.dart';
 import '../../core/utils/money.dart';
-import '../../core/utils/pick_material_bill.dart';
-import '../../core/utils/pick_project_document.dart';
 import '../../data/demo/sample_projects.dart';
 import '../../data/models/cashbook_entry.dart';
-import '../projects/file_view_screen.dart';
 
 void openCashbookEntryForEdit(BuildContext context, CashbookEntry entry) {
   final user = SessionScope.maybeOf(context)?.user;
-  if (user != null && user.canEditCashbook) {
-    showCashbookEntrySheet(context, entry: entry);
-    return;
-  }
-  if (entry.hasBill) {
-    openCashbookBill(context, entry);
-    return;
-  }
-  ScaffoldMessenger.of(context).showSnackBar(
-    const SnackBar(content: Text('Only an admin or accounts manager can edit cashbook entries.')),
-  );
-}
-
-Future<void> openCashbookBill(BuildContext context, CashbookEntry entry) async {
-  final session = SessionScope.maybeOf(context);
-  if (session == null || !session.isAuthenticated) {
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Sign in to open the bill.')));
-    return;
-  }
-  try {
-    final bytes = await session.loadCashbookBill(entryId: entry.id);
-    if (!context.mounted) return;
-    await openFileView(
-      context,
-      index: 0,
-      files: [
-        ViewableFile(
-          title: entry.billFileName,
-          bytes: bytes,
-          contentType: entry.billContentType,
-          subtitle: formatFileSize(entry.billSizeBytes),
-        ),
-      ],
+  if (user == null || !user.canEditCashbook) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Only an admin or accounts manager can edit cashbook entries.')),
     );
-  } on AuthFailure catch (error) {
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+    return;
   }
+  showCashbookEntrySheet(context, entry: entry);
 }
 
 Future<void> showCashbookEntrySheet(BuildContext context, {CashbookEntry? entry}) {
@@ -85,8 +51,6 @@ class _AddEntrySheetState extends State<AddEntrySheet> {
   String? _projectId;
   late DateTime _date;
   bool _saving = false;
-  CashbookBillUpload? _bill;
-  bool _removeBill = false;
   List<String> _knownLabourers = const [];
   StreamSubscription<List<CashbookEntry>>? _entriesSub;
 
@@ -167,8 +131,6 @@ class _AddEntrySheetState extends State<AddEntrySheet> {
           description: _description.text,
           labourerName: labourer,
           date: _date,
-          bill: _category == 'Material' ? _bill : null,
-          removeBill: _removeBill || _category != 'Material',
         );
       } else {
         await session.addCashbookEntry(
@@ -181,7 +143,6 @@ class _AddEntrySheetState extends State<AddEntrySheet> {
           description: _description.text,
           labourerName: labourer,
           date: _date,
-          bill: _category == 'Material' ? _bill : null,
         );
       }
       if (!mounted) return;
@@ -201,20 +162,6 @@ class _AddEntrySheetState extends State<AddEntrySheet> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
     } finally {
       if (mounted) setState(() => _saving = false);
-    }
-  }
-
-  Future<void> _pickBill() async {
-    try {
-      final picked = await pickMaterialBill();
-      if (picked == null || !mounted) return;
-      setState(() {
-        _bill = picked;
-        _removeBill = false;
-      });
-    } on AuthFailure catch (error) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
     }
   }
 
@@ -338,33 +285,8 @@ class _AddEntrySheetState extends State<AddEntrySheet> {
                 initialValue: _category,
                 decoration: const InputDecoration(labelText: 'Category'),
                 items: _categories.map((item) => DropdownMenuItem(value: item, child: Text(item))).toList(),
-                onChanged: _saving
-                    ? null
-                    : (value) => setState(() {
-                          _category = value ?? _category;
-                          if (_category != 'Material') {
-                            _bill = null;
-                            _removeBill = widget.entry?.hasBill == true;
-                          }
-                        }),
+                onChanged: _saving ? null : (value) => setState(() => _category = value ?? _category),
               ),
-              if (_category == 'Material') ...[
-                const SizedBox(height: 12),
-                _MaterialBillField(
-                  fileName: _bill?.fileName ?? (_removeBill ? '' : widget.entry?.billFileName ?? ''),
-                  sizeLabel: _bill != null
-                      ? formatFileSize(_bill!.bytes.length)
-                      : (!_removeBill && widget.entry?.hasBill == true ? formatFileSize(widget.entry!.billSizeBytes) : ''),
-                  canView: _bill == null && !_removeBill && widget.entry?.hasBill == true,
-                  enabled: !_saving,
-                  onPick: _pickBill,
-                  onView: widget.entry == null ? null : () => openCashbookBill(context, widget.entry!),
-                  onRemove: () => setState(() {
-                    _bill = null;
-                    _removeBill = widget.entry?.hasBill == true;
-                  }),
-                ),
-              ],
               if (_category == 'Labour') ...[
                 const SizedBox(height: 12),
                 Autocomplete<String>(
@@ -453,72 +375,6 @@ class _AddEntrySheetState extends State<AddEntrySheet> {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _MaterialBillField extends StatelessWidget {
-  const _MaterialBillField({
-    required this.fileName,
-    required this.sizeLabel,
-    required this.canView,
-    required this.enabled,
-    required this.onPick,
-    required this.onRemove,
-    this.onView,
-  });
-
-  final String fileName;
-  final String sizeLabel;
-  final bool canView;
-  final bool enabled;
-  final VoidCallback onPick;
-  final VoidCallback onRemove;
-  final VoidCallback? onView;
-
-  @override
-  Widget build(BuildContext context) {
-    final attached = fileName.trim().isNotEmpty;
-    return InputDecorator(
-      decoration: const InputDecoration(
-        labelText: 'Bill',
-        helperText: 'Optional. Attach a PDF or photo of the material bill.',
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (attached) ...[
-            Text(fileName, style: AppType.list),
-            if (sizeLabel.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 2),
-                child: Text(sizeLabel, style: const TextStyle(color: AppColors.muted, fontSize: 12)),
-              ),
-            const SizedBox(height: 8),
-          ],
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              OutlinedButton.icon(
-                onPressed: enabled ? onPick : null,
-                icon: const Icon(Icons.upload_file_outlined),
-                label: Text(attached ? 'Replace bill' : 'Upload bill'),
-              ),
-              if (canView && onView != null)
-                TextButton(
-                  onPressed: enabled ? onView : null,
-                  child: const Text('View bill'),
-                ),
-              if (attached)
-                TextButton(
-                  onPressed: enabled ? onRemove : null,
-                  child: const Text('Remove'),
-                ),
-            ],
-          ),
-        ],
       ),
     );
   }
