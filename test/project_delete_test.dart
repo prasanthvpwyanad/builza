@@ -66,10 +66,15 @@ void main() {
         {'name': 'Basement', 'deadline': '2026-12-01'},
       ],
     });
-    expect(project.workItems.map((item) => item.name), ['Column footing', 'Pillar works', 'Basement']);
+    expect(project.workItems.map((item) => item.name),
+        ['Column footing', 'Pillar works', 'Basement']);
     expect(project.workItems.first.deadline, isNull);
-    expect(workItemTiming(project.workItems[1].deadline, DateTime(2026, 12, 11)), WorkItemTiming.dueSoon);
-    expect(workItemTiming(project.workItems[2].deadline, DateTime(2026, 12, 11)), WorkItemTiming.overdue);
+    expect(
+        workItemTiming(project.workItems[1].deadline, DateTime(2026, 12, 11)),
+        WorkItemTiming.dueSoon);
+    expect(
+        workItemTiming(project.workItems[2].deadline, DateTime(2026, 12, 11)),
+        WorkItemTiming.overdue);
     expect(workItemTimingLabel(WorkItemTiming.overdue), 'Overdue');
     final saved = project.toMap()['workItems'] as List;
     expect((saved[1] as Map)['deadline'], '2026-12-15');
@@ -82,8 +87,10 @@ void main() {
     });
     expect(project.nextVisit, DateTime(2026, 12, 11));
     expect(visitNeedsAlert(project.nextVisit, DateTime(2026, 12, 11)), isTrue);
-    expect(visitAlertLabel(project.nextVisit!, DateTime(2026, 12, 11)), 'Visit today · 11 Dec 2026');
-    expect(visitNeedsAlert(DateTime(2026, 12, 20), DateTime(2026, 12, 11)), isFalse);
+    expect(visitAlertLabel(project.nextVisit!, DateTime(2026, 12, 11)),
+        'Visit today · 11 Dec 2026');
+    expect(visitNeedsAlert(DateTime(2026, 12, 20), DateTime(2026, 12, 11)),
+        isFalse);
     expect(project.toMap()['nextVisit'], '2026-12-11');
   });
 
@@ -98,9 +105,12 @@ void main() {
     });
     expect(project.workItems.first.completed, isTrue);
     expect(project.workItems.last.completed, isFalse);
-    expect(statusForCompletedWork(project.status, project.workItems), 'In progress');
+    expect(statusForCompletedWork(project.status, project.workItems),
+        'In progress');
     final done = project.withWorkItems([
-      for (final item in project.workItems) ProjectWorkItem(name: item.name, deadline: item.deadline, completed: true),
+      for (final item in project.workItems)
+        ProjectWorkItem(
+            name: item.name, deadline: item.deadline, completed: true),
     ]);
     expect(done.status, 'Completed');
     expect(done.toMap()['status'], 'Completed');
@@ -122,7 +132,8 @@ void main() {
 
   test('construction status follows finished work items', () {
     expect(constructionStatus(const []), 'Not started');
-    expect(constructionStatus(const [ProjectWorkItem(name: 'Column footing')]), 'Not started');
+    expect(constructionStatus(const [ProjectWorkItem(name: 'Column footing')]),
+        'Not started');
     expect(
       constructionStatus(const [
         ProjectWorkItem(name: 'Column footing', completed: true),
@@ -130,7 +141,10 @@ void main() {
       ]),
       'In progress',
     );
-    expect(constructionStatus(const [ProjectWorkItem(name: 'Column footing', completed: true)]), 'Completed');
+    expect(
+        constructionStatus(
+            const [ProjectWorkItem(name: 'Column footing', completed: true)]),
+        'Completed');
     expect(shortWorkItemName('Column footing'), 'Footing');
     expect(shortWorkItemName('Plumbing works'), 'Plumb');
     expect(shortWorkItemName('Site clearing'), 'Site');
@@ -141,7 +155,12 @@ void main() {
         ProjectWorkItem(name: 'Basement'),
         ProjectWorkItem(name: 'Structure'),
       ]),
-      [WorkCircle.completed, WorkCircle.completed, WorkCircle.inProgress, WorkCircle.notCompleted],
+      [
+        WorkCircle.completed,
+        WorkCircle.completed,
+        WorkCircle.inProgress,
+        WorkCircle.notCompleted
+      ],
     );
   });
 
@@ -244,6 +263,11 @@ void main() {
     expect(customer.isCustomer, isTrue);
     expect(customer.canManageProjects, isFalse);
     expect(customer.canEditCashbook, isFalse);
+    expect(user(UserPrivileges.admin).canEditStock, isTrue);
+    expect(user(UserPrivileges.accountsManager).canEditStock, isFalse);
+    expect(user(UserPrivileges.member).canEditStock, isFalse);
+    expect(user(UserPrivileges.supervisor).canRecordSiteExpense, isTrue);
+    expect(user(UserPrivileges.member).canManageSiteCash, isFalse);
   });
 
   test('addProject appends a project to the list', () {
@@ -270,15 +294,21 @@ void main() {
     activeProjects.value = before;
   });
 
-  testWidgets('Add project stays off until an admin or accounts manager is signed in', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: ProjectsScreen())));
-    final button = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Add project'));
+  testWidgets(
+      'Add project stays off until an admin or accounts manager is signed in',
+      (tester) async {
+    await tester
+        .pumpWidget(const MaterialApp(home: Scaffold(body: ProjectsScreen())));
+    final button = tester
+        .widget<FilledButton>(find.widgetWithText(FilledButton, 'Add project'));
     expect(button.onPressed, isNull);
-    expect(find.text('Only an admin or accounts manager can add projects.'), findsOneWidget);
+    expect(find.text('Only an admin or accounts manager can add projects.'),
+        findsOneWidget);
   });
 
   testWidgets('Add project form collects the project details', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: AddProjectSheet())));
+    await tester
+        .pumpWidget(const MaterialApp(home: Scaffold(body: AddProjectSheet())));
     expect(find.text('Project name'), findsOneWidget);
     expect(find.text('Client name'), findsOneWidget);
     expect(find.text('Save project'), findsOneWidget);
@@ -329,7 +359,8 @@ void main() {
     expect(find.text('Site notes'), findsOneWidget);
   });
 
-  testWidgets('project snapshot shows short work names across the tile', (tester) async {
+  testWidgets('project snapshot shows short work names across the tile',
+      (tester) async {
     final before = List<SampleProject>.of(activeProjects.value);
     activeProjects.value = [
       SampleProject(
@@ -346,7 +377,8 @@ void main() {
         balance: '₹ 0',
         notes: '',
         workItems: [
-          ProjectWorkItem(name: 'Column footing', deadline: DateTime(2020, 1, 2)),
+          ProjectWorkItem(
+              name: 'Column footing', deadline: DateTime(2020, 1, 2)),
         ],
         entries: [],
         dues: [],
@@ -358,7 +390,8 @@ void main() {
     });
     tester.view.physicalSize = const Size(400, 1600);
     tester.view.devicePixelRatio = 1;
-    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: DashboardScreen())));
+    await tester
+        .pumpWidget(const MaterialApp(home: Scaffold(body: DashboardScreen())));
     await tester.pump();
     expect(find.text('Project snapshot'), findsOneWidget);
     expect(find.text('KAMALA'), findsOneWidget);
@@ -369,7 +402,8 @@ void main() {
     expect(find.text('Column footing'), findsNothing);
   });
 
-  testWidgets('home shows a visit alert when the next visit is due', (tester) async {
+  testWidgets('home shows a visit alert when the next visit is due',
+      (tester) async {
     final before = List<SampleProject>.of(activeProjects.value);
     activeProjects.value = [
       SampleProject(
@@ -396,7 +430,8 @@ void main() {
     });
     tester.view.physicalSize = const Size(400, 1600);
     tester.view.devicePixelRatio = 1;
-    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: DashboardScreen())));
+    await tester
+        .pumpWidget(const MaterialApp(home: Scaffold(body: DashboardScreen())));
     await tester.pump();
     expect(find.text('Visit alerts'), findsOneWidget);
     expect(find.text('Visit overdue · 2 Jan 2020'), findsWidgets);
@@ -439,7 +474,21 @@ void main() {
     expect(find.text('Close'), findsOneWidget);
   });
 
-  testWidgets('ticking every work item saves completion and marks the project Completed', (tester) async {
+  testWidgets('cashbook tab label stays on one line on a phone',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(const MaterialApp(home: MainShell()));
+    await tester.pump();
+    expect(find.text('Cashbook'), findsOneWidget);
+    expect(tester.getSize(find.text('Cashbook')).height, lessThan(16));
+  });
+
+  testWidgets(
+      'ticking every work item saves completion and marks the project Completed',
+      (tester) async {
     final before = List<SampleProject>.of(activeProjects.value);
     activeProjects.value = [
       SampleProject(
@@ -469,7 +518,8 @@ void main() {
         home: Scaffold(
           body: ValueListenableBuilder<List<SampleProject>>(
             valueListenable: activeProjects,
-            builder: (context, projects, _) => ProjectWorkItemsCard(project: projects.first),
+            builder: (context, projects, _) =>
+                ProjectWorkItemsCard(project: projects.first),
           ),
         ),
       ),
@@ -481,7 +531,8 @@ void main() {
     expect(activeProjects.value.first.status, 'In progress');
     await tester.tap(boxes.at(1));
     await tester.pump();
-    expect(activeProjects.value.first.workItems.every((item) => item.completed), isTrue);
+    expect(activeProjects.value.first.workItems.every((item) => item.completed),
+        isTrue);
     expect(activeProjects.value.first.status, 'Completed');
   });
 
@@ -509,9 +560,60 @@ void main() {
     expect(find.text('Delete entry'), findsOneWidget);
     expect(find.text('Save changes'), findsOneWidget);
     expect(find.text('Date'), findsOneWidget);
+    expect(find.text('Vendor'), findsOneWidget);
   });
 
-  testWidgets('a customer sees work status, documents, and photos only', (tester) async {
+  testWidgets('a new material cashbook entry asks for the vendor',
+      (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(body: AddEntrySheet()),
+      ),
+    );
+    expect(find.text('New cashbook entry'), findsOneWidget);
+    expect(find.text('Vendor'), findsOneWidget);
+  });
+
+  test('paid material cashbook entries keep the vendor name', () {
+    expect(cashbookNeedsVendor(received: false, category: 'Material'), isTrue);
+    expect(cashbookNeedsVendor(received: false, category: 'Labour'), isFalse);
+    expect(cashbookNeedsVendor(received: true, category: 'Advance'), isFalse);
+    final entries = [
+      CashbookEntry(
+        id: '1',
+        type: 'paid',
+        amount: 20000,
+        projectId: 'a',
+        projectName: 'KAMALA',
+        category: 'Material',
+        paymentMode: 'Cash',
+        description: 'Cement',
+        createdBy: 'u',
+        createdByName: 'Admin',
+        vendorName: 'Tp Agencies',
+      ),
+      CashbookEntry(
+        id: '2',
+        type: 'paid',
+        amount: 3000,
+        projectId: 'a',
+        projectName: 'KAMALA',
+        category: 'Material',
+        paymentMode: 'Cash',
+        description: 'Rod',
+        createdBy: 'u',
+        createdByName: 'Admin',
+        vendorName: 'tp agencies',
+      ),
+    ];
+    expect(knownCashbookVendorNames(entries), ['Tp Agencies']);
+    expect(
+        CashbookEntry.fromMap('1', {'vendorName': ' Tp Agencies '}).vendorName,
+        'Tp Agencies');
+  });
+
+  testWidgets('a customer sees work status, documents, and photos only',
+      (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -553,8 +655,15 @@ void main() {
         home: FileViewScreen(
           initialIndex: 1,
           files: [
-            ViewableFile(title: 'Site photo', url: 'https://example.com/photo.jpg', contentType: 'image/jpeg'),
-            ViewableFile(title: 'Floor plan', url: 'https://example.com/plan.pdf', contentType: 'application/pdf', subtitle: 'Plan'),
+            ViewableFile(
+                title: 'Site photo',
+                url: 'https://example.com/photo.jpg',
+                contentType: 'image/jpeg'),
+            ViewableFile(
+                title: 'Floor plan',
+                url: 'https://example.com/plan.pdf',
+                contentType: 'application/pdf',
+                subtitle: 'Plan'),
           ],
         ),
       ),

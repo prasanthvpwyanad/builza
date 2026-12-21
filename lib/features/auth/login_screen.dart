@@ -5,6 +5,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/auth_errors.dart';
 import '../../core/utils/validators.dart';
 import '../../core/widgets/builza_mark.dart';
+import '../../core/widgets/result_alert.dart';
 import 'widgets/auth_split.dart';
 import 'widgets/auth_widgets.dart';
 
@@ -52,7 +53,7 @@ class _LoginScreenState extends State<LoginScreen> {
       await session.signIn(email: _email.text, password: _password.text);
     } on AuthFailure catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+      await showResultAlert(context, error.message);
     } finally {
       if (mounted) setState(() => _busy = false);
     }

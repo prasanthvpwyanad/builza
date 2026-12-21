@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../core/session/session_scope.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/auth_errors.dart';
+import '../../core/widgets/result_alert.dart';
 import '../../data/models/customer_photo.dart';
 import '../projects/file_view_screen.dart';
 
@@ -73,10 +74,10 @@ class _SitePhotosSectionState extends State<SitePhotosSection> {
         contentType: contentType,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Photo sent.')));
+      await showSavedAlert(context, 'Photo sent.');
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(describeFirebaseError(error))));
+        await showResultAlert(context, describeFirebaseError(error));
       }
     } finally {
       if (mounted) setState(() => _busy = false);

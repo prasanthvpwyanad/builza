@@ -4,7 +4,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 class TenantPaths {
   TenantPaths._();
 
-  static CollectionReference<Map<String, dynamic>> companies(FirebaseFirestore db) =>
+  static CollectionReference<Map<String, dynamic>> companies(
+          FirebaseFirestore db) =>
       db.collection('companies');
 
   static DocumentReference<Map<String, dynamic>> company(
@@ -13,13 +14,16 @@ class TenantPaths {
   ) =>
       companies(db).doc(companyId);
 
-  static CollectionReference<Map<String, dynamic>> users(FirebaseFirestore db) =>
+  static CollectionReference<Map<String, dynamic>> users(
+          FirebaseFirestore db) =>
       db.collection('users');
 
-  static DocumentReference<Map<String, dynamic>> user(FirebaseFirestore db, String uid) =>
+  static DocumentReference<Map<String, dynamic>> user(
+          FirebaseFirestore db, String uid) =>
       users(db).doc(uid);
 
-  static CollectionReference<Map<String, dynamic>> joinCodes(FirebaseFirestore db) =>
+  static CollectionReference<Map<String, dynamic>> joinCodes(
+          FirebaseFirestore db) =>
       db.collection('joinCodes');
 
   static DocumentReference<Map<String, dynamic>> joinCode(
@@ -45,4 +49,40 @@ class TenantPaths {
     String companyId,
   ) =>
       company(db, companyId).collection('dues');
+
+  static CollectionReference<Map<String, dynamic>> materialStock(
+    FirebaseFirestore db,
+    String companyId,
+  ) =>
+      company(db, companyId).collection('materialStock');
+
+  static CollectionReference<Map<String, dynamic>> materialMoves(
+    FirebaseFirestore db,
+    String companyId,
+  ) =>
+      company(db, companyId).collection('materialMoves');
+
+  static CollectionReference<Map<String, dynamic>> dailyWorks(
+    FirebaseFirestore db,
+    String companyId,
+  ) =>
+      company(db, companyId).collection('dailyWorks');
+
+  static CollectionReference<Map<String, dynamic>> labours(
+    FirebaseFirestore db,
+    String companyId,
+  ) =>
+      company(db, companyId).collection('labours');
+
+  static CollectionReference<Map<String, dynamic>> siteCash(
+    FirebaseFirestore db,
+    String companyId,
+  ) =>
+      company(db, companyId).collection('siteCash');
+
+  static CollectionReference<Map<String, dynamic>> siteCashBalances(
+    FirebaseFirestore db,
+    String companyId,
+  ) =>
+      company(db, companyId).collection('siteCashBalances');
 }

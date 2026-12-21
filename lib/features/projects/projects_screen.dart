@@ -5,6 +5,8 @@ import '../../core/utils/money.dart';
 import '../../core/utils/project_id.dart';
 import '../../data/demo/sample_projects.dart';
 import '../../data/models/cashbook_entry.dart';
+import '../../data/models/material_stock.dart';
+import '../inventory/inventory_screen.dart';
 import '../../data/models/project_work_item.dart';
 import 'add_project_sheet.dart';
 import 'project_detail_screen.dart';
@@ -21,7 +23,11 @@ class ProjectsScreen extends StatelessWidget {
       stream: session?.watchCashbook() ?? Stream.value(const <CashbookEntry>[]),
       builder: (context, cashbook) {
         final entries = cashbook.data ?? const <CashbookEntry>[];
-        return ListView(
+        return StreamBuilder<List<MaterialStock>>(
+          stream: session?.watchMaterialStock() ?? Stream.value(const <MaterialStock>[]),
+          builder: (context, stockSnap) {
+            final stock = stockSnap.data ?? const <MaterialStock>[];
+            return ListView(
           padding: const EdgeInsets.all(16),
           children: [
             const Text('Projects', style: AppType.page),
@@ -49,12 +55,14 @@ class ProjectsScreen extends StatelessWidget {
                 }
                 return Column(
                   children: [
-                    for (final project in projects) _ProjectCard(project: project, entries: entries),
+                    for (final project in projects) _ProjectCard(project: project, entries: entries, stock: stock),
                   ],
                 );
               },
             ),
           ],
+            );
+          },
         );
       },
     );
@@ -62,10 +70,11 @@ class ProjectsScreen extends StatelessWidget {
 }
 
 class _ProjectCard extends StatelessWidget {
-  const _ProjectCard({required this.project, required this.entries});
+  const _ProjectCard({required this.project, required this.entries, required this.stock});
 
   final SampleProject project;
   final List<CashbookEntry> entries;
+  final List<MaterialStock> stock;
 
   @override
   Widget build(BuildContext context) {
@@ -113,6 +122,11 @@ class _ProjectCard extends StatelessWidget {
                     style: TextStyle(fontWeight: FontWeight.w800, color: balance < 0 ? AppColors.red : AppColors.green),
                   ),
                 ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                projectStockSummary(project.id, stock),
+                style: const TextStyle(color: AppColors.muted, fontSize: 13),
               ),
               if (linked > 0) ...[
                 const SizedBox(height: 4),

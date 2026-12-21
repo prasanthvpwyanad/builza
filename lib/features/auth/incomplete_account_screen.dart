@@ -9,6 +9,7 @@ import '../../core/utils/pick_company_logo.dart';
 import '../../core/utils/validators.dart';
 import '../../core/widgets/builza_mark.dart';
 import '../../core/widgets/company_logo.dart';
+import '../../core/widgets/result_alert.dart';
 import 'widgets/auth_widgets.dart';
 
 class IncompleteAccountScreen extends StatefulWidget {
@@ -44,14 +45,14 @@ class _IncompleteAccountScreenState extends State<IncompleteAccountScreen> {
       });
     } on AuthFailure catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+      await showResultAlert(context, error.message);
     }
   }
 
   Future<void> _createCompany() async {
     final nameError = validatePersonName(_adminName.text);
     if (nameError != null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(nameError)));
+      await showResultAlert(context, nameError);
       return;
     }
     if (!_registerKey.currentState!.validate()) return;
@@ -64,7 +65,7 @@ class _IncompleteAccountScreenState extends State<IncompleteAccountScreen> {
       );
     } on AuthFailure catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+      await showResultAlert(context, error.message);
     }
   }
 

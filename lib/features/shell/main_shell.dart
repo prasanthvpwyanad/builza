@@ -6,6 +6,8 @@ import '../../data/demo/sample_projects.dart';
 import '../dashboard/dashboard_screen.dart';
 import '../projects/visit_alerts.dart';
 import '../dues/dues_screen.dart';
+import '../inventory/inventory_screen.dart';
+import '../labours/labours_screen.dart';
 import '../projects/projects_screen.dart';
 import '../reports/reports_screen.dart';
 import '../settings/company_settings_screen.dart';
@@ -38,6 +40,8 @@ class _MainShellState extends State<MainShell> {
   final _pages = const [
     DashboardScreen(),
     ProjectsScreen(),
+    InventoryScreen(),
+    LaboursScreen(),
     TransactionsScreen(),
     DuesScreen(),
     ReportsScreen(),
@@ -69,7 +73,7 @@ class _MainShellState extends State<MainShell> {
         ],
       ),
       body: SafeArea(child: _pages[_index]),
-      floatingActionButton: _index == 2
+      floatingActionButton: _index == 4
           ? FloatingActionButton.extended(
               onPressed: () => _showAddEntry(context),
               backgroundColor: AppColors.blue,
@@ -78,21 +82,91 @@ class _MainShellState extends State<MainShell> {
               label: const Text('Add entry'),
             )
           : null,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (value) => setState(() => _index = value),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.grid_view_rounded), label: 'Home'),
-          NavigationDestination(icon: Icon(Icons.apartment_rounded), label: 'Projects'),
-          NavigationDestination(icon: Icon(Icons.swap_horiz_rounded), label: 'Cashbook'),
-          NavigationDestination(icon: Icon(Icons.account_balance_wallet_outlined), label: 'Dues'),
-          NavigationDestination(icon: Icon(Icons.bar_chart_rounded), label: 'Reports'),
-        ],
+      bottomNavigationBar: _ShellNavBar(
+        index: _index,
+        onSelect: (value) => setState(() => _index = value),
       ),
     );
   }
 
   void _showAddEntry(BuildContext context) {
     showCashbookEntrySheet(context);
+  }
+}
+
+class _ShellNavBar extends StatelessWidget {
+  const _ShellNavBar({required this.index, required this.onSelect});
+
+  final int index;
+  final ValueChanged<int> onSelect;
+
+  static const _items = [
+    (Icons.grid_view_rounded, 'Home'),
+    (Icons.apartment_rounded, 'Projects'),
+    (Icons.inventory_2_outlined, 'Stock'),
+    (Icons.engineering_outlined, 'Labour'),
+    (Icons.swap_horiz_rounded, 'Cashbook'),
+    (Icons.account_balance_wallet_outlined, 'Dues'),
+    (Icons.bar_chart_rounded, 'Reports'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 68,
+          child: Row(
+            children: [
+              for (var i = 0; i < _items.length; i++)
+                Expanded(
+                  child: InkWell(
+                    onTap: () => onSelect(i),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 180),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: i == index ? const Color(0xFFD6E6F8) : Colors.transparent,
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: Icon(
+                            _items[i].$1,
+                            size: 22,
+                            color: i == index ? AppColors.navy : AppColors.muted,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 2),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              _items[i].$2,
+                              maxLines: 1,
+                              softWrap: false,
+                              style: TextStyle(
+                                fontFamily: AppType.family,
+                                fontSize: 11,
+                                height: 1,
+                                fontWeight: i == index ? FontWeight.w600 : FontWeight.w400,
+                                color: i == index ? AppColors.navy : AppColors.muted,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }

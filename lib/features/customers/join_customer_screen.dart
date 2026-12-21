@@ -5,6 +5,7 @@ import '../../core/session/session_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/auth_errors.dart';
 import '../../core/utils/validators.dart';
+import '../../core/widgets/result_alert.dart';
 import '../auth/widgets/auth_split.dart';
 import '../auth/widgets/auth_widgets.dart';
 
@@ -38,9 +39,7 @@ class _JoinCustomerScreenState extends State<JoinCustomerScreen> {
     if (!_formKey.currentState!.validate()) return;
     final session = widget.session;
     if (session == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Connect Firebase to join with a referral code.')),
-      );
+      await showResultAlert(context, 'Connect Firebase to join with a referral code.');
       return;
     }
     try {
@@ -52,7 +51,7 @@ class _JoinCustomerScreenState extends State<JoinCustomerScreen> {
       );
     } on AuthFailure catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+      await showResultAlert(context, error.message);
     }
   }
 

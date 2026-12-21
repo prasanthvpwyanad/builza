@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/session/session_scope.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/cashbook_entry.dart';
+import '../site_cash/site_cash_screen.dart';
 import 'add_entry_sheet.dart';
 import 'cashbook_entry_tile.dart';
 
@@ -32,7 +33,8 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
       return entry.title.toLowerCase().contains(query) ||
           entry.projectName.toLowerCase().contains(query) ||
           entry.category.toLowerCase().contains(query) ||
-          entry.labourerName.toLowerCase().contains(query);
+          entry.labourerName.toLowerCase().contains(query) ||
+          entry.vendorName.toLowerCase().contains(query);
     }).toList();
   }
 
@@ -48,12 +50,21 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
           children: [
             const Text('Cashbook', style: AppType.page),
             const SizedBox(height: 4),
-            const Text('All received and paid transactions', style: TextStyle(color: AppColors.muted)),
+            const Text('All received and paid transactions',
+                style: TextStyle(color: AppColors.muted)),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: () => openSiteCash(context),
+              icon: const Icon(Icons.account_balance_wallet_outlined),
+              label: const Text('Site cash'),
+            ),
             const SizedBox(height: 16),
             TextField(
               controller: _search,
               onChanged: (_) => setState(() {}),
-              decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search description or project'),
+              decoration: const InputDecoration(
+                  prefixIcon: Icon(Icons.search),
+                  hintText: 'Search description or project'),
             ),
             const SizedBox(height: 12),
             Wrap(
@@ -77,7 +88,8 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
               ],
             ),
             const SizedBox(height: 8),
-            if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData)
+            if (snapshot.connectionState == ConnectionState.waiting &&
+                !snapshot.hasData)
               const Padding(
                 padding: EdgeInsets.only(top: 32),
                 child: Center(child: CircularProgressIndicator()),

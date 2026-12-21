@@ -4,6 +4,8 @@ final _inr = NumberFormat.decimalPattern('en_IN');
 
 String formatInr(int rupees) => '₹ ${_inr.format(rupees)}';
 
+String formatInrNumber(int rupees) => _inr.format(rupees);
+
 String formatSignedInr(int rupees, {required bool paid}) {
   final prefix = paid ? '- ' : '+ ';
   return '$prefix${formatInr(rupees)}';

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/builza_mark.dart';
+import '../../core/widgets/result_alert.dart';
 
 class FirebaseSetupScreen extends StatelessWidget {
   const FirebaseSetupScreen({super.key});
@@ -57,9 +58,7 @@ firebase deploy --only firestore:rules,storage
                               onPressed: () async {
                                 await Clipboard.setData(const ClipboardData(text: _commands));
                                 if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(content: Text('Commands copied')),
-                                  );
+                                  await showSavedAlert(context, 'Commands copied.');
                                 }
                               },
                               icon: const Icon(Icons.copy_rounded, size: 20),
@@ -69,7 +68,7 @@ firebase deploy --only firestore:rules,storage
                         const SizedBox(height: 4),
                         const SelectableText(
                           _commands,
-                          style: TextStyle(fontFamily: 'monospace', fontSize: 13, height: 1.5),
+                          style: TextStyle(fontFamily: AppType.family, fontSize: 13, height: 1.5),
                         ),
                       ],
                     ),

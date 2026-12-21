@@ -5,6 +5,7 @@ import '../../core/session/session_scope.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/auth_errors.dart';
 import '../../core/utils/pick_project_document.dart';
+import '../../core/widgets/result_alert.dart';
 import '../../data/demo/sample_projects.dart';
 import '../../data/models/project_document.dart';
 import 'file_view_screen.dart';
@@ -27,7 +28,8 @@ class _ProjectDocumentsSectionState extends State<ProjectDocumentsSection> {
       final picked = await pickProjectDocuments(context);
       if (picked == null || !mounted) return;
       if (picked.warning != null) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(picked.warning!)));
+        await showResultAlert(context, picked.warning!);
+        if (!mounted) return;
       }
       setState(() => _busy = true);
       final session = SessionScope.maybeOf(context);
@@ -37,12 +39,10 @@ class _ProjectDocumentsSectionState extends State<ProjectDocumentsSection> {
       await session.attachProjectDocuments(project: widget.project, files: picked.files);
       if (!mounted) return;
       final count = picked.files.length;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(count == 1 ? 'Document uploaded.' : '$count documents uploaded.')),
-      );
+      await showSavedAlert(context, count == 1 ? 'Document uploaded.' : '$count documents uploaded.');
     } on AuthFailure catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+      await showResultAlert(context, error.message);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -76,7 +76,7 @@ class _ProjectDocumentsSectionState extends State<ProjectDocumentsSection> {
       openFileView(context, index: index < 0 ? 0 : index, files: files);
     } on AuthFailure catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+        await showResultAlert(context, error.message);
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -105,7 +105,7 @@ class _ProjectDocumentsSectionState extends State<ProjectDocumentsSection> {
       await session.removeProjectDocument(project: widget.project, document: document);
     } on AuthFailure catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+        await showResultAlert(context, error.message);
       }
     } finally {
       if (mounted) setState(() => _busy = false);

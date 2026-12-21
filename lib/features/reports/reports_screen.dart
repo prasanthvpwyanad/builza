@@ -3,6 +3,7 @@ import 'package:printing/printing.dart';
 
 import '../../core/session/session_scope.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/result_alert.dart';
 import 'category_report_screen.dart';
 import 'labourer_report_screen.dart';
 import 'monthly_report_screen.dart';
@@ -22,9 +23,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
   Future<void> _exportPdf() async {
     final session = SessionScope.maybeOf(context);
     if (session == null || !session.isAuthenticated) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Sign in to export a statement.')),
-      );
+      await showResultAlert(context, 'Sign in to export a statement.');
       return;
     }
     setState(() => _exporting = true);
@@ -40,9 +39,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
       );
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not export PDF. $error')),
-      );
+      await showResultAlert(context, 'Could not export PDF. $error');
     } finally {
       if (mounted) setState(() => _exporting = false);
     }

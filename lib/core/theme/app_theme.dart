@@ -15,7 +15,10 @@ class AppColors {
 }
 
 class AppType {
+  static const family = 'Inter';
+
   static const projectTitle = TextStyle(
+    fontFamily: family,
     fontWeight: FontWeight.w400,
     letterSpacing: 0.15,
     height: 1.25,
@@ -23,6 +26,7 @@ class AppType {
   );
 
   static const page = TextStyle(
+    fontFamily: family,
     fontWeight: FontWeight.w400,
     letterSpacing: 0.15,
     height: 1.2,
@@ -31,6 +35,7 @@ class AppType {
   );
 
   static const section = TextStyle(
+    fontFamily: family,
     fontWeight: FontWeight.w400,
     letterSpacing: 0.15,
     height: 1.25,
@@ -39,6 +44,7 @@ class AppType {
   );
 
   static const sectionEmphasis = TextStyle(
+    fontFamily: family,
     fontWeight: FontWeight.w600,
     letterSpacing: 0.15,
     height: 1.25,
@@ -47,6 +53,7 @@ class AppType {
   );
 
   static const card = TextStyle(
+    fontFamily: family,
     fontWeight: FontWeight.w400,
     letterSpacing: 0.15,
     height: 1.25,
@@ -55,6 +62,7 @@ class AppType {
   );
 
   static const list = TextStyle(
+    fontFamily: family,
     fontWeight: FontWeight.w400,
     letterSpacing: 0.1,
     height: 1.25,
@@ -63,6 +71,7 @@ class AppType {
   );
 
   static const sheet = TextStyle(
+    fontFamily: family,
     fontWeight: FontWeight.w400,
     letterSpacing: 0.15,
     height: 1.2,
@@ -84,7 +93,7 @@ class AppTheme {
       useMaterial3: true,
       colorScheme: scheme,
       scaffoldBackgroundColor: AppColors.background,
-      fontFamily: 'Roboto',
+      fontFamily: AppType.family,
       textTheme: const TextTheme(
         headlineLarge: AppType.page,
         headlineMedium: AppType.page,
@@ -108,7 +117,7 @@ class AppTheme {
       ),
       navigationBarTheme: const NavigationBarThemeData(
         labelTextStyle: WidgetStatePropertyAll(
-          TextStyle(fontSize: 12, fontWeight: FontWeight.w400, letterSpacing: 0.1),
+          TextStyle(fontFamily: AppType.family, fontSize: 12, fontWeight: FontWeight.w400, letterSpacing: 0.1),
         ),
       ),
       cardTheme: CardThemeData(
@@ -138,10 +147,10 @@ class AppTheme {
           borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: AppColors.red, width: 1.4),
         ),
-        errorStyle: const TextStyle(color: AppColors.red),
-        hintStyle: const TextStyle(color: AppColors.placeholder),
-        labelStyle: const TextStyle(color: AppColors.placeholder),
-        floatingLabelStyle: const TextStyle(color: AppColors.muted),
+        errorStyle: const TextStyle(fontFamily: AppType.family, color: AppColors.red),
+        hintStyle: const TextStyle(fontFamily: AppType.family, color: AppColors.placeholder),
+        labelStyle: const TextStyle(fontFamily: AppType.family, color: AppColors.placeholder),
+        floatingLabelStyle: const TextStyle(fontFamily: AppType.family, color: AppColors.muted),
       ),
     );
   }

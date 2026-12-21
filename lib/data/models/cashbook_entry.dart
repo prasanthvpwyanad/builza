@@ -13,6 +13,9 @@ class CashbookEntry {
     required this.createdBy,
     required this.createdByName,
     this.labourerName = '',
+    this.vendorName = '',
+    this.siteCashId = '',
+    this.supervisorName = '',
     this.createdAt,
   });
 
@@ -27,14 +30,21 @@ class CashbookEntry {
   final String createdBy;
   final String createdByName;
   final String labourerName;
+  final String vendorName;
+  final String siteCashId;
+  final String supervisorName;
   final DateTime? createdAt;
 
   bool get isPaid => type == 'paid';
 
+  bool get isSiteCashExpense => siteCashId.trim().isNotEmpty;
+
   String get title {
     final text = description.trim();
     if (text.isNotEmpty) return text;
-    return isPaid ? category : (category == 'Advance' ? 'Client advance' : category);
+    return isPaid
+        ? category
+        : (category == 'Advance' ? 'Client advance' : category);
   }
 
   factory CashbookEntry.fromMap(String id, Map<String, dynamic> data) {
@@ -50,6 +60,9 @@ class CashbookEntry {
       createdBy: data['createdBy'] as String? ?? '',
       createdByName: data['createdByName'] as String? ?? '',
       labourerName: (data['labourerName'] as String? ?? '').trim(),
+      vendorName: (data['vendorName'] as String? ?? '').trim(),
+      siteCashId: (data['siteCashId'] as String? ?? '').trim(),
+      supervisorName: (data['supervisorName'] as String? ?? '').trim(),
       createdAt: _readDate(data['createdAt']),
     );
   }
@@ -73,6 +86,40 @@ List<String> knownLabourerNames(Iterable<CashbookEntry> entries) {
   final names = seen.values.toList()
     ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
   return names;
+}
+
+/// Paid material, transport, and other entries need the vendor or payee name.
+bool cashbookNeedsVendor({required bool received, required String category}) {
+  if (received) return false;
+  return category == 'Material' ||
+      category == 'Transport' ||
+      category == 'Other';
+}
+
+/// Vendor names already used on cashbook entries, without duplicates.
+List<String> knownCashbookVendorNames(Iterable<CashbookEntry> entries) {
+  final seen = <String, String>{};
+  for (final entry in entries) {
+    final name = entry.vendorName.trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (name.length < 2) continue;
+    seen.putIfAbsent(name.toLowerCase(), () => name);
+  }
+  final names = seen.values.toList()
+    ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+  return names;
+}
+
+/// Unique labourer names from cashbook entries and the permanent labour list.
+List<String> mergeLabourerNames(Iterable<String> names) {
+  final seen = <String, String>{};
+  for (final raw in names) {
+    final name = raw.trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (name.length < 2) continue;
+    seen.putIfAbsent(name.toLowerCase(), () => name);
+  }
+  final merged = seen.values.toList()
+    ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+  return merged;
 }
 
 /// Keeps the existing spelling when the typed name matches one already stored.

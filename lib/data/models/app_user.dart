@@ -25,11 +25,19 @@ class AppUser {
 
   bool get isAccountsManager => role == UserPrivileges.accountsManager;
 
+  bool get isSupervisor => role == UserPrivileges.supervisor;
+
   bool get canEditCashbook => isAdmin || isAccountsManager;
 
   bool get canManageProjects => isAdmin || isAccountsManager;
 
   bool get canManageUsers => isAdmin;
+
+  bool get canEditStock => isAdmin;
+
+  bool get canManageSiteCash => isAdmin || isAccountsManager;
+
+  bool get canRecordSiteExpense => isSupervisor || canManageSiteCash;
 
   bool get isCustomer => role == UserPrivileges.customer;
 
@@ -62,10 +70,11 @@ class UserPrivileges {
 
   static const admin = 'admin';
   static const accountsManager = 'accounts_manager';
+  static const supervisor = 'supervisor';
   static const member = 'member';
   static const customer = 'customer';
 
-  static const values = [member, accountsManager, admin];
+  static const values = [member, supervisor, accountsManager, admin];
 
   static bool isKnown(String role) => values.contains(role);
 
@@ -75,6 +84,8 @@ class UserPrivileges {
         return 'Admin';
       case accountsManager:
         return 'Accounts manager';
+      case supervisor:
+        return 'Supervisor';
       case customer:
         return 'Customer';
       default:

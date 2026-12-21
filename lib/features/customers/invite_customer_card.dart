@@ -5,6 +5,7 @@ import '../../core/session/session_scope.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/auth_errors.dart';
 import '../../core/utils/join_code.dart';
+import '../../core/widgets/result_alert.dart';
 import '../../data/demo/sample_projects.dart';
 import '../../data/models/app_user.dart';
 
@@ -72,7 +73,7 @@ class _InviteCustomerCardState extends State<InviteCustomerCard> {
       if (mounted) setState(_reload);
     } on AuthFailure catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+        await showResultAlert(context, error.message);
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -102,7 +103,7 @@ class _InviteCustomerCardState extends State<InviteCustomerCard> {
       if (mounted) setState(_reload);
     } on AuthFailure catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+        await showResultAlert(context, error.message);
       }
     } finally {
       if (mounted) setState(() => _busy = false);

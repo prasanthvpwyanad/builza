@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/session/session_scope.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/auth_errors.dart';
+import '../../core/widgets/result_alert.dart';
 import '../../data/demo/sample_projects.dart';
 import '../../data/models/project_work_item.dart';
 import 'work_item_deadline.dart';
@@ -30,7 +31,7 @@ class _ProjectWorkItemsCardState extends State<ProjectWorkItemsCard> {
       }
     } on AuthFailure catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+        await showResultAlert(context, error.message);
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -63,9 +64,7 @@ class _ProjectWorkItemsCardState extends State<ProjectWorkItemsCard> {
     final becameCompleted = widget.project.status != 'Completed' && nextStatus == 'Completed';
     await _persist(items);
     if (!mounted || !becameCompleted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('${widget.project.name} is Completed. Every work item is done.')),
-    );
+    await showSavedAlert(context, '${widget.project.name} is Completed. Every work item is done.');
   }
 
   Future<void> _addItem() async {

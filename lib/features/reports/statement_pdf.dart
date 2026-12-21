@@ -1,5 +1,4 @@
-import 'dart:typed_data';
-
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -14,7 +13,9 @@ Future<Uint8List> buildCompanyStatementPdf({
   required String companyName,
   required List<CashbookEntry> entries,
 }) async {
-  final pdf = pw.Document();
+  final regular = pw.Font.ttf(await rootBundle.load('assets/fonts/Inter-Regular.ttf'));
+  final bold = pw.Font.ttf(await rootBundle.load('assets/fonts/Inter-Bold.ttf'));
+  final pdf = pw.Document(theme: pw.ThemeData.withFont(base: regular, bold: bold));
   final overall = totalsOf(entries);
   final projects = totalsByProject(entries);
   final categories = paidByCategory(entries);
@@ -86,7 +87,10 @@ Future<Uint8List> buildCompanyStatementPdf({
                 date,
                 entry.isPaid ? 'Paid' : 'Received',
                 entry.projectName,
-                entry.title,
+                [
+                  entry.title,
+                  if (entry.vendorName.trim().isNotEmpty) entry.vendorName.trim(),
+                ].join(' • '),
                 _inr(entry.amount),
               ];
             }).toList(),

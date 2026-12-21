@@ -132,11 +132,23 @@ class _ProgressDotLine extends StatelessWidget {
             alignment: Alignment.center,
             children: [
               if (circles.length > 1)
-                Positioned(
-                  left: inset,
-                  right: inset,
-                  child: const ColoredBox(color: AppColors.line, child: SizedBox(height: 1)),
-                ),
+                for (var i = 0; i < circles.length - 1; i++)
+                  Positioned(
+                    left: inset + slot * i,
+                    top: 4.5,
+                    width: slot,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            workCircleColor(circles[i]),
+                            workCircleColor(circles[i + 1]),
+                          ],
+                        ),
+                      ),
+                      child: const SizedBox(height: 1),
+                    ),
+                  ),
               Row(
                 children: [
                   for (final circle in circles)

@@ -5,13 +5,16 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/auth_errors.dart';
 import '../../core/utils/money.dart';
 import '../../core/utils/project_id.dart';
+import '../../core/widgets/result_alert.dart';
 import '../../data/demo/sample_projects.dart';
 import '../../data/models/cashbook_entry.dart';
 import '../../data/models/due.dart';
+import '../../data/models/material_stock.dart';
 import '../../data/models/project_work_item.dart';
 import '../customers/invite_customer_card.dart';
 import '../customers/site_photos_section.dart';
 import '../dues/add_due_sheet.dart';
+import '../inventory/inventory_screen.dart';
 import '../transactions/add_entry_sheet.dart';
 import '../transactions/cashbook_entry_tile.dart';
 import 'add_project_sheet.dart';
@@ -140,6 +143,19 @@ class ProjectDetailScreen extends StatelessWidget {
               ),
             ),
           ),
+          if (session?.user?.isCustomer != true) ...[
+            const SizedBox(height: 12),
+            StreamBuilder<List<MaterialStock>>(
+              stream: session?.watchMaterialStock() ?? Stream.value(const <MaterialStock>[]),
+              builder: (context, stockSnap) {
+                return ProjectStockCard(
+                  project: project,
+                  stock: stockSnap.data ?? const <MaterialStock>[],
+                  showActions: session?.user != null && session!.user!.isCustomer == false,
+                );
+              },
+            ),
+          ],
           const SizedBox(height: 18),
           const Text('Recent entries', style: AppType.section),
           const SizedBox(height: 8),
@@ -243,9 +259,7 @@ Future<bool> confirmDeleteProject(BuildContext context, SampleProject project) a
       entries = await session.watchCashbook().first;
     } catch (_) {
       if (!context.mounted) return false;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not check cashbook entries for this project.')),
-      );
+      await showResultAlert(context, 'Could not check cashbook entries for this project.');
       return false;
     }
   }
@@ -287,7 +301,7 @@ Future<bool> confirmDeleteProject(BuildContext context, SampleProject project) a
     }
   } on AuthFailure catch (error) {
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+      await showResultAlert(context, error.message);
     }
     return false;
   }

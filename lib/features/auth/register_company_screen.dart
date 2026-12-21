@@ -8,6 +8,7 @@ import '../../core/utils/auth_errors.dart';
 import '../../core/utils/pick_company_logo.dart';
 import '../../core/utils/validators.dart';
 import '../../core/widgets/company_logo.dart';
+import '../../core/widgets/result_alert.dart';
 import 'widgets/auth_split.dart';
 import 'widgets/auth_widgets.dart';
 
@@ -55,7 +56,7 @@ class _RegisterCompanyScreenState extends State<RegisterCompanyScreen> {
       });
     } on AuthFailure catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+      await showResultAlert(context, error.message);
     }
   }
 
@@ -63,8 +64,9 @@ class _RegisterCompanyScreenState extends State<RegisterCompanyScreen> {
     if (!_formKey.currentState!.validate()) return;
     final session = widget.session;
     if (session == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Connect Firebase to register a live company. You can still preview the workspace from Sign in.')),
+      await showResultAlert(
+        context,
+        'Connect Firebase to register a live company. You can still preview the workspace from Sign in.',
       );
       return;
     }
@@ -79,7 +81,7 @@ class _RegisterCompanyScreenState extends State<RegisterCompanyScreen> {
       );
     } on AuthFailure catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+      await showResultAlert(context, error.message);
     }
   }
 

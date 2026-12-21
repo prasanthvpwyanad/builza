@@ -8,6 +8,7 @@ import '../../core/utils/auth_errors.dart';
 import '../../core/utils/pick_company_logo.dart';
 import '../../core/utils/validators.dart';
 import '../../core/widgets/company_logo.dart';
+import '../../core/widgets/result_alert.dart';
 import 'user_privileges_screen.dart';
 
 class CompanySettingsScreen extends StatefulWidget {
@@ -56,7 +57,7 @@ class _CompanySettingsScreenState extends State<CompanySettingsScreen> {
       });
     } on AuthFailure catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+      await showResultAlert(context, error.message);
     }
   }
 
@@ -74,12 +75,10 @@ class _CompanySettingsScreenState extends State<CompanySettingsScreen> {
         _pendingLogoBytes = null;
         _pendingLogoType = null;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Company details saved.')),
-      );
+      await showSavedAlert(context, 'Company details saved.');
     } on AuthFailure catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+      await showResultAlert(context, error.message);
     }
   }
 

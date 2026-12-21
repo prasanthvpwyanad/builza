@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/session/session_scope.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/auth_errors.dart';
+import '../../core/widgets/result_alert.dart';
 import '../../data/demo/sample_projects.dart';
 import '../../data/models/project_work_item.dart';
 import 'work_item_deadline.dart';
@@ -37,7 +38,7 @@ class _NextVisitCardState extends State<NextVisitCard> {
       }
     } on AuthFailure catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+        await showResultAlert(context, error.message);
       }
     } finally {
       if (mounted) setState(() => _saving = false);

@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/session/session_scope.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/result_alert.dart';
 import '../../core/utils/auth_errors.dart';
 import '../../core/utils/project_id.dart';
 import '../../core/utils/money.dart';
@@ -16,10 +17,7 @@ import 'work_item_deadline.dart';
 Future<void> showAddProjectSheet(BuildContext context) {
   final user = SessionScope.maybeOf(context)?.user;
   if (user == null || !user.canManageProjects) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Only an admin or accounts manager can add projects.')),
-    );
-    return Future.value();
+    return showResultAlert(context, 'Only an admin or accounts manager can add projects.');
   }
   return showModalBottomSheet<void>(
     context: context,
@@ -32,10 +30,7 @@ Future<void> showAddProjectSheet(BuildContext context) {
 Future<void> showEditProjectSheet(BuildContext context, SampleProject project) {
   final user = SessionScope.maybeOf(context)?.user;
   if (user == null || !user.canManageProjects) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Only an admin or accounts manager can edit projects.')),
-    );
-    return Future.value();
+    return showResultAlert(context, 'Only an admin or accounts manager can edit projects.');
   }
   return showModalBottomSheet<void>(
     context: context,
@@ -198,11 +193,11 @@ class _AddProjectSheetState extends State<AddProjectSheet> {
       if (picked == null || !mounted) return;
       setState(() => _documents.addAll(picked.files));
       if (picked.warning != null) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(picked.warning!)));
+        await showResultAlert(context, picked.warning!);
       }
     } on AuthFailure catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+      await showResultAlert(context, error.message);
     }
   }
 
@@ -210,8 +205,9 @@ class _AddProjectSheetState extends State<AddProjectSheet> {
     if (!_formKey.currentState!.validate()) return;
     final user = SessionScope.maybeOf(context)?.user;
     if (user == null || !user.canManageProjects) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_isEditing ? 'Only an admin or accounts manager can edit projects.' : 'Only an admin or accounts manager can add projects.')),
+      await showResultAlert(
+        context,
+        _isEditing ? 'Only an admin or accounts manager can edit projects.' : 'Only an admin or accounts manager can add projects.',
       );
       return;
     }
@@ -261,33 +257,22 @@ class _AddProjectSheetState extends State<AddProjectSheet> {
     } on AuthFailure catch (error) {
       if (editing == null && !saved) deleteProject(project.id);
       if (!mounted) return;
-      final messenger = ScaffoldMessenger.of(context);
-      if (saved) Navigator.pop(context);
-      messenger.showSnackBar(
-        SnackBar(content: Text(saved ? '$name was saved. ${error.message}' : error.message)),
+      final navigator = Navigator.of(context);
+      if (saved) navigator.pop();
+      await showResultAlert(
+        saved ? navigator.context : context,
+        saved ? '$name was saved. ${error.message}' : error.message,
       );
       if (!saved && mounted) setState(() => _saving = false);
       return;
     }
     if (!mounted) return;
     final navigator = Navigator.of(context);
-    final overlayContext = navigator.overlay?.context;
     navigator.pop();
-    if (overlayContext == null || !overlayContext.mounted) return;
-    await showDialog<void>(
-      context: overlayContext,
-      builder: (context) => AlertDialog(
-        title: Text(editing == null ? 'Congratulations' : 'Saved'),
-        content: Text(
-          editing == null ? '$name has been saved and is ready in your project list.' : 'Changes to $name have been saved.',
-        ),
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('OK'),
-          ),
-        ],
-      ),
+    if (!navigator.context.mounted) return;
+    await showSavedAlert(
+      navigator.context,
+      editing == null ? '$name has been saved and is ready in your project list.' : 'Changes to $name have been saved.',
     );
   }
 

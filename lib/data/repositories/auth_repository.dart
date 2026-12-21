@@ -143,7 +143,8 @@ class AuthRepository {
     try {
       final trimmed = name.trim();
       if (trimmed.length < 2 || trimmed.length > 80) {
-        throw const AuthFailure('Enter a company name between 2 and 80 characters.');
+        throw const AuthFailure(
+            'Enter a company name between 2 and 80 characters.');
       }
       final data = <String, dynamic>{'name': trimmed};
       if (logoBytes != null && logoBytes.isNotEmpty) {
@@ -266,13 +267,18 @@ class AuthRepository {
   }
 
   Future<List<AppUser>> loadCompanyUsers(String companyId) async {
-    final snap = await TenantPaths.users(_db).where('companyId', isEqualTo: companyId).get();
-    final users = snap.docs.map((doc) => AppUser.fromMap(doc.id, doc.data())).toList()
-      ..sort((a, b) {
-        final byRole = _roleRank(a.role).compareTo(_roleRank(b.role));
-        if (byRole != 0) return byRole;
-        return a.displayName.toLowerCase().compareTo(b.displayName.toLowerCase());
-      });
+    final snap = await TenantPaths.users(_db)
+        .where('companyId', isEqualTo: companyId)
+        .get();
+    final users =
+        snap.docs.map((doc) => AppUser.fromMap(doc.id, doc.data())).toList()
+          ..sort((a, b) {
+            final byRole = _roleRank(a.role).compareTo(_roleRank(b.role));
+            if (byRole != 0) return byRole;
+            return a.displayName
+                .toLowerCase()
+                .compareTo(b.displayName.toLowerCase());
+          });
     return users;
   }
 
@@ -285,7 +291,9 @@ class AuthRepository {
   }) async {
     final actor = _requireCurrentUser();
     final actorProfile = await loadProfile(actor.uid);
-    if (actorProfile == null || !actorProfile.canManageUsers || actorProfile.companyId != companyId) {
+    if (actorProfile == null ||
+        !actorProfile.canManageUsers ||
+        actorProfile.companyId != companyId) {
       throw const AuthFailure('Only an administrator can add users.');
     }
     if (!UserPrivileges.isKnown(role)) {
@@ -299,7 +307,8 @@ class AuthRepository {
       throw const AuthFailure('Password must be at least 8 characters.');
     }
 
-    final secondaryAuth = FirebaseAuth.instanceFor(app: await _provisioningApp());
+    final secondaryAuth =
+        FirebaseAuth.instanceFor(app: await _provisioningApp());
     UserCredential? credential;
     try {
       credential = await secondaryAuth.createUserWithEmailAndPassword(
@@ -341,7 +350,9 @@ class AuthRepository {
   }) async {
     final actor = _requireCurrentUser();
     final actorProfile = await loadProfile(actor.uid);
-    if (actorProfile == null || !actorProfile.canManageUsers || actorProfile.companyId != companyId) {
+    if (actorProfile == null ||
+        !actorProfile.canManageUsers ||
+        actorProfile.companyId != companyId) {
       throw const AuthFailure('Only an administrator can change privileges.');
     }
     if (!UserPrivileges.isKnown(role)) {
@@ -433,25 +444,30 @@ class AuthRepository {
         throw const AuthFailure('This invite code has already been used.');
       }
       final expiresAt = invite['expiresAt'];
-      if (expiresAt is Timestamp && expiresAt.toDate().isBefore(DateTime.now())) {
+      if (expiresAt is Timestamp &&
+          expiresAt.toDate().isBefore(DateTime.now())) {
         throw const AuthFailure('This invite code has expired.');
       }
       final expectedEmail = (invite['email'] as String?)?.trim().toLowerCase();
       if (expectedEmail != null &&
           expectedEmail.isNotEmpty &&
           expectedEmail != email.trim().toLowerCase()) {
-        throw const AuthFailure('This invite is locked to a different email address.');
+        throw const AuthFailure(
+            'This invite is locked to a different email address.');
       }
 
       final companyId = invite['companyId'] as String? ?? '';
       final companyRef = TenantPaths.company(_db, companyId);
       final companySnap = await tx.get(companyRef);
       if (!companySnap.exists) {
-        throw const AuthFailure('The company for this invite no longer exists.');
+        throw const AuthFailure(
+            'The company for this invite no longer exists.');
       }
       final company = companySnap.data()!;
-      final adminUids = List<String>.from(company['adminUids'] as List? ?? const []);
-      if (adminUids.length >= 2 || (company['adminCount'] as num?)?.toInt() == 2) {
+      final adminUids =
+          List<String>.from(company['adminUids'] as List? ?? const []);
+      if (adminUids.length >= 2 ||
+          (company['adminCount'] as num?)?.toInt() == 2) {
         throw const AuthFailure('This company already has two administrators.');
       }
       if (adminUids.contains(user.uid)) {
@@ -508,7 +524,8 @@ class AuthRepository {
     try {
       return Firebase.app(name);
     } on FirebaseException {
-      return Firebase.initializeApp(name: name, options: Firebase.app().options);
+      return Firebase.initializeApp(
+          name: name, options: Firebase.app().options);
     }
   }
 
@@ -518,8 +535,10 @@ class AuthRepository {
         return 0;
       case UserPrivileges.accountsManager:
         return 1;
-      default:
+      case UserPrivileges.supervisor:
         return 2;
+      default:
+        return 3;
     }
   }
 

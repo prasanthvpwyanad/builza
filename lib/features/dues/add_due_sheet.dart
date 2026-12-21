@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/session/session_scope.dart';
+import '../../core/widgets/result_alert.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/auth_errors.dart';
 import '../../core/utils/money.dart';
@@ -62,9 +63,7 @@ class _AddDueSheetState extends State<AddDueSheet> {
     if (!_formKey.currentState!.validate()) return;
     final session = SessionScope.maybeOf(context);
     if (session == null || !session.isAuthenticated) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Sign in to save dues.')),
-      );
+      showResultAlert(context, 'Sign in to save dues.');
       return;
     }
     final amount = settle ? 0 : parseRupees(_amount.text);
@@ -94,14 +93,13 @@ class _AddDueSheetState extends State<AddDueSheet> {
         );
       }
       if (!mounted) return;
-      final messenger = ScaffoldMessenger.of(context);
-      Navigator.pop(context, true);
-      messenger.showSnackBar(
-        SnackBar(content: Text(settle ? 'Due settled.' : (_isEditing ? 'Due updated.' : 'Due saved.'))),
-      );
+      final navigator = Navigator.of(context);
+      final message = settle ? 'Due settled.' : (_isEditing ? 'Due updated.' : 'Due saved.');
+      navigator.pop(true);
+      await showSavedAlert(navigator.context, message);
     } on AuthFailure catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+      await showResultAlert(context, error.message);
     } finally {
       if (mounted) setState(() => _saving = false);
     }

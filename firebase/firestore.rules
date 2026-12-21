@@ -53,7 +53,7 @@ service cloud.firestore {
     }
 
     function validMemberProfile() {
-      return request.resource.data.role in ['admin', 'accounts_manager', 'member']
+      return request.resource.data.role in ['admin', 'accounts_manager', 'supervisor', 'member']
         && request.resource.data.companyId is string
         && request.resource.data.companyId.size() > 0
         && request.resource.data.displayName is string
@@ -201,7 +201,7 @@ service cloud.firestore {
           && request.resource.data.companyId == resource.data.companyId
           && request.resource.data.email == resource.data.email
           && request.resource.data.displayName == resource.data.displayName
-          && request.resource.data.role in ['admin', 'accounts_manager', 'member']
+          && request.resource.data.role in ['admin', 'accounts_manager', 'supervisor', 'member']
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role'])
         )
         || (
@@ -325,7 +325,76 @@ service cloud.firestore {
 
       match /transactions/{entryId} {
         allow read, create: if staffMember(companyId);
-        allow update, delete: if canEditCashbook(companyId);
+        allow update: if canEditCashbook(companyId)
+          && resource.data.get('siteCashId', '') == '';
+        allow delete: if canEditCashbook(companyId)
+          && (
+            resource.data.get('siteCashId', '') == ''
+            || isCompanyAdmin(companyId)
+          );
+      }
+
+      match /siteCash/{entryId} {
+        allow read: if staffMember(companyId);
+        allow create: if staffMember(companyId)
+          && request.resource.data.amount is int
+          && request.resource.data.amount > 0
+          && request.resource.data.supervisorId is string
+          && request.resource.data.supervisorName is string
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.createdAt is timestamp
+          && (
+            (
+              request.resource.data.type in ['give', 'return']
+              && callerRole() in ['admin', 'accounts_manager']
+            )
+            || (
+              request.resource.data.type == 'expense'
+              && (
+                callerRole() in ['admin', 'accounts_manager']
+                || (
+                  callerRole() == 'supervisor'
+                  && request.resource.data.supervisorId == request.auth.uid
+                )
+              )
+            )
+          );
+        allow update: if false;
+        allow delete: if isCompanyAdmin(companyId);
+      }
+
+      match /siteCashBalances/{supervisorId} {
+        allow read: if staffMember(companyId);
+        allow create, update: if staffMember(companyId)
+          && request.resource.data.balance is int
+          && request.resource.data.balance >= 0
+          && request.resource.data.supervisorId == supervisorId
+          && (
+            callerRole() in ['admin', 'accounts_manager']
+            || (
+              callerRole() == 'supervisor'
+              && request.auth.uid == supervisorId
+            )
+          );
+        allow delete: if isCompanyAdmin(companyId);
+      }
+
+      match /materialStock/{stockId} {
+        allow read, write: if staffMember(companyId);
+      }
+
+      match /materialMoves/{moveId} {
+        allow read, create: if staffMember(companyId);
+        allow update, delete: if isCompanyAdmin(companyId);
+      }
+
+      match /dailyWorks/{workId} {
+        allow read, create: if staffMember(companyId);
+        allow update, delete: if isCompanyAdmin(companyId);
+      }
+
+      match /labours/{labourId} {
+        allow read, write: if staffMember(companyId);
       }
     }
 

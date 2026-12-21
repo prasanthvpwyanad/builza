@@ -56,7 +56,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>BUILZA uses the camera so you can add a site photo.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>BUILZA uses your location only when a site photo includes the place it was taken.</string>
+	<string>BUILZA may read the place saved with a photo when you choose a company logo or site photo. The app does not track your location.</string>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>

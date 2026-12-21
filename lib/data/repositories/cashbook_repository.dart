@@ -5,7 +5,8 @@ import '../models/cashbook_entry.dart';
 import '../tenant_paths.dart';
 
 class CashbookRepository {
-  CashbookRepository({FirebaseFirestore? firestore}) : _db = firestore ?? FirebaseFirestore.instance;
+  CashbookRepository({FirebaseFirestore? firestore})
+      : _db = firestore ?? FirebaseFirestore.instance;
 
   final FirebaseFirestore _db;
 
@@ -14,7 +15,9 @@ class CashbookRepository {
         .orderBy('createdAt', descending: true)
         .snapshots()
         .map(
-          (snap) => snap.docs.map((doc) => CashbookEntry.fromMap(doc.id, doc.data())).toList(),
+          (snap) => snap.docs
+              .map((doc) => CashbookEntry.fromMap(doc.id, doc.data()))
+              .toList(),
         );
   }
 
@@ -30,6 +33,7 @@ class CashbookRepository {
     required String paymentMode,
     required String description,
     required String labourerName,
+    required String vendorName,
     required DateTime date,
   }) async {
     try {
@@ -42,6 +46,12 @@ class CashbookRepository {
         'paymentMode': paymentMode,
         'description': description.trim(),
         'labourerName': category == 'Labour' ? labourerName.trim() : '',
+        'vendorName':
+            cashbookNeedsVendor(received: isReceived, category: category)
+                ? vendorName.trim()
+                : '',
+        'siteCashId': '',
+        'supervisorName': '',
         'createdBy': createdBy,
         'createdByName': createdByName,
         'createdAt': Timestamp.fromDate(_entryDate(date)),
@@ -63,6 +73,7 @@ class CashbookRepository {
     required String paymentMode,
     required String description,
     required String labourerName,
+    required String vendorName,
     required DateTime date,
   }) async {
     try {
@@ -75,10 +86,28 @@ class CashbookRepository {
         'paymentMode': paymentMode,
         'description': description.trim(),
         'labourerName': category == 'Labour' ? labourerName.trim() : '',
+        'vendorName':
+            cashbookNeedsVendor(received: isReceived, category: category)
+                ? vendorName.trim()
+                : '',
         'updatedBy': updatedBy,
         'updatedAt': FieldValue.serverTimestamp(),
         'createdAt': Timestamp.fromDate(_entryDate(date)),
       });
+    } catch (error) {
+      throw AuthFailure(describeFirebaseError(error));
+    }
+  }
+
+  Future<CashbookEntry?> get({
+    required String companyId,
+    required String entryId,
+  }) async {
+    try {
+      final snap =
+          await TenantPaths.transactions(_db, companyId).doc(entryId).get();
+      if (!snap.exists || snap.data() == null) return null;
+      return CashbookEntry.fromMap(snap.id, snap.data()!);
     } catch (error) {
       throw AuthFailure(describeFirebaseError(error));
     }

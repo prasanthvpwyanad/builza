@@ -17,14 +17,22 @@ class CashbookEntryTile extends StatelessWidget {
       child: ListTile(
         onTap: onTap,
         leading: CircleAvatar(
-          backgroundColor: paid ? const Color(0xFFFFEDEF) : const Color(0xFFE6F7F0),
-          child: Icon(paid ? Icons.north_east : Icons.south_west, color: paid ? AppColors.red : AppColors.green),
+          backgroundColor:
+              paid ? const Color(0xFFFFEDEF) : const Color(0xFFE6F7F0),
+          child: Icon(paid ? Icons.north_east : Icons.south_west,
+              color: paid ? AppColors.red : AppColors.green),
         ),
         title: Text(entry.title, style: AppType.list),
         subtitle: Text(
           [
             entry.projectName,
-            entry.labourerName.trim().isEmpty ? entry.category : '${entry.category} • ${entry.labourerName.trim()}',
+            entry.labourerName.trim().isNotEmpty
+                ? '${entry.category} • ${entry.labourerName.trim()}'
+                : entry.vendorName.trim().isNotEmpty
+                    ? '${entry.category} • ${entry.vendorName.trim()}'
+                    : entry.category,
+            if (entry.supervisorName.trim().isNotEmpty)
+              'Site cash • ${entry.supervisorName.trim()}',
             entry.paymentMode,
             relativeDay(entry.createdAt),
           ].join(' • '),
@@ -34,10 +42,13 @@ class CashbookEntryTile extends StatelessWidget {
           children: [
             Text(
               formatSignedInr(entry.amount, paid: paid),
-              style: TextStyle(fontWeight: FontWeight.w800, color: paid ? AppColors.red : AppColors.green),
+              style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: paid ? AppColors.red : AppColors.green),
             ),
             const SizedBox(width: 6),
-            Icon(onTap == null ? Icons.chevron_right : Icons.edit_outlined, size: 18, color: AppColors.muted),
+            Icon(onTap == null ? Icons.chevron_right : Icons.edit_outlined,
+                size: 18, color: AppColors.muted),
           ],
         ),
       ),

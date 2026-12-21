@@ -5,6 +5,7 @@ import 'package:printing/printing.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/result_alert.dart';
 
 class ViewableFile {
   const ViewableFile({
@@ -38,8 +39,7 @@ Future<void> openFileView(
 }) {
   final usable = files.where((file) => file.url.trim().isNotEmpty || file.hasBytes).toList();
   if (usable.isEmpty) {
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not open that file.')));
-    return Future.value();
+    return showResultAlert(context, 'Could not open that file.');
   }
   final start = index.clamp(0, usable.length - 1);
   return Navigator.of(context).push<void>(
@@ -81,7 +81,7 @@ class _FileViewScreenState extends State<FileViewScreen> {
     if (uri == null) return;
     final opened = await launchUrl(uri, mode: kIsWeb ? LaunchMode.platformDefault : LaunchMode.externalApplication);
     if (!opened && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not open that file.')));
+      await showResultAlert(context, 'Could not open that file.');
     }
   }
 
